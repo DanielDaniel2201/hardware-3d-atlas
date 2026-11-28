@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import type { MaterialLibrary } from './Materials';
+
+export type PartCategory =
+  | 'silicon'
+  | 'optics'
+  | 'laser'
+  | 'cooling'
+  | 'power'
+  | 'chassis'
+  | 'management';
+
+export interface PartSpec {
+  label: string;
+  value: string;
+}
+
+export interface PartMetadata {
+  id: string;
+  name: string;
+  shortName: string;
+  category: PartCategory;
+  tagline: string;
+  description: string;
+  specs: PartSpec[];
+  connectedFlows: string[];
+  accentColor: string;
+}
+
+export interface FlowCategory {
+  id: string;
+  name: string;
+  shortName: string;
+  color: string;
+  secondaryColor?: string;
+  description: string;
+  speed: number;
+}
+
+export interface FlowControlPoint {
+  pos: [number, number, number];
+  explode?: [number, number, number];
+}
+
+export interface FlowRoute {
+  id: string;
+  flowId: string;
+  points: FlowControlPoint[];
+  radius?: number;
+  pulseCount?: number;
+  partIds: string[];
+  gradientEnd?: boolean;
+}
+
+export interface LayerControl {
+  id: string;
+  label: string;
+  defaultVisible: boolean;
+  isXRay?: boolean;
+}
+
+export interface CameraPreset {
+  id: string;
+  label: string;
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
+export interface TourStep {
+  id: string;
+  title: string;
+  body: string;
+  metrics: string[];
+  cameraPosition: [number, number, number];
+  cameraTarget: [number, number, number];
+  explode: number; // 0..1
+  layers: Record<string, boolean>;
+  activeFlows: string[];
+  highlightPartIds: string[];
+}
+
+export interface ExplodableEntry {
+  object: THREE.Object3D;
+  basePos: THREE.Vector3;
+  explodeDelta: THREE.Vector3;
+}
+
+export interface DeviceBuildResult {
+  root: THREE.Group;
+  partObjects: Map<string, THREE.Object3D[]>;
+  partAnchors: Map<string, THREE.Object3D>;
+  layers: Map<string, THREE.Object3D[]>;
+  xrayTargets: THREE.Mesh[];
+  explodables: ExplodableEntry[];
+  flowRoutes: FlowRoute[];
+  updateDynamic?: (elapsed: number, explodeFactor: number) => void;
+}
+
+export interface DeviceDefinition {
+  id: string;
+  name: string;
+  subtitle: string;
+  specPills: string[];
+  parts: PartMetadata[];
+  flows: FlowCategory[];
+  layers: LayerControl[];
+  cameraPresets: CameraPreset[];
+  defaultCamera: {
+    position: [number, number, number];
+    target: [number, number, number];
+  };
+  tourSteps: TourStep[];
+  build: (materials: MaterialLibrary) => DeviceBuildResult;
+}

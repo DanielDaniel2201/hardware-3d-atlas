@@ -1,0 +1,20 @@
+{
+  "name": "hardware-3d-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive procedural 3D hardware architecture atlas built with Three.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hardware 3D Atlas — NVIDIA Quantum-X Photonics Q3450-LD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D WebGL Viewport -->
+      <div id="viewport-container">
+        <canvas id="webgl-canvas"></canvas>
+        <!-- SVG Overlay for Crisp Leader Lines -->
+        <svg id="callout-svg" aria-hidden="true"></svg>
+        <!-- Floating Callout Card -->
+        <div id="callout-card" class="callout-card hidden" role="dialog" aria-live="polite"></div>
+      </div>
+
+      <!-- Top Header Bar -->
+      <header class="top-bar">
+        <div class="brand-cluster">
+          <div class="brand-logo">
+            <span class="brand-dot"></span>
+            <span class="brand-name">HARDWARE 3D ATLAS</span>
+          </div>
+          <div class="divider-v"></div>
+          <div class="device-switcher">
+            <select id="device-select" aria-label="Select Hardware Device"></select>
+            <span id="device-subtitle" class="device-subtitle"></span>
+          </div>
+        </div>
+        <div id="spec-pills" class="spec-pills"></div>
+        <div class="top-actions">
+          <button id="btn-reset-view" class="icon-btn" title="重置视角 (R)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>重置视角</span>
+          </button>
+          <button id="btn-toggle-sidebar" class="icon-btn" title="收起/展开控制面板">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M9 3v18" />
+            </svg>
+            <span>面板</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Left Control Panel -->
+      <aside id="control-sidebar" class="sidebar">
+        <!-- Section: Explode & Layers -->
+        <section class="panel-section">
+          <div class="section-header">
+            <h3>结构拆解与图层</h3>
+            <span id="explode-value" class="mono-badge">0%</span>
+          </div>
+          <div class="explode-control">
+            <input
+              id="explode-slider"
+              type="range"
+              min="0"
+              max="100"
+              value="0"
+              aria-label="Exploded view percentage"
+            />
+            <div class="preset-row">
+              <button class="chip-btn" data-explode="0">合拢</button>
+              <button class="chip-btn" data-explode="45">半爆炸</button>
+              <button class="chip-btn" data-explode="100">全拆解</button>
+            </div>
+          </div>
+          <div id="layer-toggles" class="toggle-grid"></div>
+        </section>
+
+        <!-- Section: Camera Presets -->
+        <section class="panel-section">
+          <div class="section-header">
+            <h3>快捷机位</h3>
+          </div>
+          <div id="camera-presets" class="preset-grid"></div>
+        </section>
+
+        <!-- Section: Signal & Flow Paths -->
+        <section class="panel-section">
+          <div class="section-header">
+            <h3>链路与流体追踪</h3>
+            <button id="btn-toggle-all-flows" class="text-btn">全开 / 全关</button>
+          </div>
+          <p class="section-hint">悬停或点击任意硬件部件会自动点亮相关链路，也可手动开关：</p>
+          <div id="flow-toggles" class="flow-list"></div>
+        </section>
+
+        <!-- Section: Component Catalog -->
+        <section class="panel-section grow">
+          <div class="section-header">
+            <h3>核心子系统索引</h3>
+            <span id="part-count" class="mono-badge">0</span>
+          </div>
+          <div id="parts-list" class="parts-list"></div>
+        </section>
+      </aside>
+
+      <!-- Bottom Guided Tour Bar -->
+      <div id="tour-dock" class="tour-dock">
+        <div id="tour-caption-box" class="tour-caption hidden">
+          <div class="tour-caption-header">
+            <span id="tour-step-badge" class="tour-step-badge">STEP 1 / 6</span>
+            <h4 id="tour-step-title"></h4>
+            <button id="btn-tour-close" class="close-x" title="退出导览">×</button>
+          </div>
+          <p id="tour-step-body"></p>
+          <div id="tour-step-metrics" class="tour-metrics"></div>
+        </div>
+        <div class="tour-controls">
+          <button id="btn-tour-start" class="primary-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+              <polygon points="6,4 20,12 6,20" />
+            </svg>
+            <span>开始架构导览 (Guided Tour)</span>
+          </button>
+          <div id="tour-nav" class="tour-nav hidden">
+            <button id="btn-tour-prev" class="nav-btn">← 上一步</button>
+            <div id="tour-dots" class="tour-dots"></div>
+            <button id="btn-tour-next" class="nav-btn primary-sm">下一步 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Interaction Hint -->
+      <div class="interaction-hint">
+        <span>左键旋转</span> · <span>右键平移</span> · <span>滚轮缩放</span> · <span>点击部件固定卡片</span> · <span>Esc 取消固定</span>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
