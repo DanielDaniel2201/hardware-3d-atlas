@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="NVIDIA Quantum-X Photonics Q3450-LD 交互式 3D 硬件架构图谱 — 硅光共封装、液冷流向与高速光口拆解探索"
+    />
     <title>Hardware 3D Atlas — NVIDIA Quantum-X Photonics Q3450-LD</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,129 +22,200 @@
         <canvas id="webgl-canvas"></canvas>
         <!-- SVG Overlay for Crisp Leader Lines -->
         <svg id="callout-svg" aria-hidden="true"></svg>
-        <!-- Floating Callout Card -->
-        <div id="callout-card" class="callout-card hidden" role="dialog" aria-live="polite"></div>
+        <!-- Unified Right-Side On-Demand Detail Card (Part / Subsystem / Guided Tour) -->
+        <aside id="callout-card" class="callout-card hidden" role="dialog" aria-live="polite"></aside>
       </div>
 
-      <!-- Top Header Bar -->
-      <header class="top-bar">
-        <div class="brand-cluster">
-          <div class="brand-logo">
-            <span class="brand-dot"></span>
-            <span class="brand-name">3D ATLAS</span>
-          </div>
-          <div class="divider-v"></div>
-          <div class="mode-tabs" role="tablist" aria-label="视图切换">
-            <button id="tab-mode-device" class="mode-tab active" data-mode="device" role="tab" aria-selected="true">
-              整机
-            </button>
-            <button id="tab-mode-component" class="mode-tab" data-mode="component" role="tab" aria-selected="false">
-              组件
-            </button>
-          </div>
-          <select id="device-select" aria-label="选择模型"></select>
-        </div>
-        <div class="top-actions">
-          <button id="btn-reset-view" class="icon-btn" title="重置视角 (R)">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-              <path d="M3 3v5h5" />
-            </svg>
-            <span>重置视角</span>
-          </button>
-          <button id="btn-toggle-sidebar" class="icon-btn" title="收起/展开控制面板">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <path d="M9 3v18" />
-            </svg>
-            <span>面板</span>
-          </button>
-        </div>
+      <!-- Region 1: Top-Left Minimal Title / Drill-Down Return -->
+      <header class="corner-header">
+        <button id="btn-back-device" class="back-btn hidden" title="返回整机视图 (Esc)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 12H5" />
+            <path d="M12 19l-7-7 7-7" />
+          </svg>
+          <span>返回整机</span>
+        </button>
+
+        <div id="header-divider" class="divider-v hidden"></div>
+
+        <h1 id="header-title" class="header-title">NVIDIA Quantum-X Photonics Q3450-LD</h1>
+        <select id="device-select" class="device-select hidden" aria-label="选择整机设备"></select>
+        <span id="header-context-tag" class="context-tag hidden">组件视图</span>
       </header>
 
-      <!-- Left Control Panel -->
-      <aside id="control-sidebar" class="sidebar">
-        <!-- Section: Explode & Layers -->
-        <section class="panel-section">
-          <div class="section-header">
-            <h3 id="explode-section-title">结构拆解与图层</h3>
-            <span id="explode-value" class="mono-badge">0%</span>
-          </div>
-          <div class="explode-control">
-            <input
-              id="explode-slider"
-              type="range"
-              min="0"
-              max="100"
-              value="0"
-              aria-label="Exploded view percentage"
-            />
-            <div class="preset-row">
-              <button class="chip-btn" data-explode="0">合拢</button>
-              <button class="chip-btn" data-explode="45">半爆炸</button>
-              <button class="chip-btn" data-explode="100">全拆解</button>
+      <!-- Region 2: Bottom Centered Single-Row Capsule Dock + On-Demand Upward Popovers -->
+      <div id="bottom-dock" class="bottom-dock">
+        <!-- Upward Popover: Granular Flows & Structural Layers -->
+        <div id="popover-flows" class="dock-popover hidden" role="dialog" aria-label="链路与结构图层">
+          <div class="popover-section">
+            <div class="popover-head">
+              <h3>链路流向</h3>
+              <button id="btn-toggle-all-flows" class="text-btn">全开 / 全关</button>
             </div>
+            <div id="flow-toggles" class="flow-list"></div>
           </div>
-          <div id="layer-toggles" class="toggle-grid"></div>
-        </section>
-
-        <!-- Section: Camera Presets -->
-        <section class="panel-section">
-          <div class="section-header">
-            <h3>快捷机位</h3>
+          <div class="popover-divider"></div>
+          <div class="popover-section">
+            <div class="popover-head">
+              <h3>结构图层</h3>
+            </div>
+            <div id="layer-toggles" class="toggle-grid"></div>
           </div>
-          <div id="camera-presets" class="preset-grid"></div>
-        </section>
+        </div>
 
-        <!-- Section: Signal & Flow Paths -->
-        <section class="panel-section">
-          <div class="section-header">
-            <h3>链路与流体追踪</h3>
-            <button id="btn-toggle-all-flows" class="text-btn">全开 / 全关</button>
-          </div>
-          <p class="section-hint">悬停或点击任意硬件部件会自动点亮相关链路，也可手动开关：</p>
-          <div id="flow-toggles" class="flow-list"></div>
-        </section>
-
-        <!-- Section: Component Catalog -->
-        <section class="panel-section grow">
-          <div class="section-header">
-            <h3 id="parts-section-title">核心子系统索引</h3>
+        <!-- Upward Popover: Core Subsystems Catalog -->
+        <div id="popover-parts" class="dock-popover popover-parts hidden" role="dialog" aria-label="核心子系统目录">
+          <div class="popover-head">
+            <h3 id="parts-section-title">核心子系统</h3>
             <span id="part-count" class="mono-badge">0</span>
           </div>
           <div id="parts-list" class="parts-list"></div>
-        </section>
-      </aside>
-
-      <!-- Bottom Guided Tour Bar -->
-      <div id="tour-dock" class="tour-dock">
-        <div id="tour-caption-box" class="tour-caption hidden">
-          <div class="tour-caption-header">
-            <span id="tour-step-badge" class="tour-step-badge">STEP 1 / 6</span>
-            <h4 id="tour-step-title"></h4>
-            <button id="btn-tour-close" class="close-x" title="退出导览">×</button>
-          </div>
-          <p id="tour-step-body"></p>
-          <div id="tour-step-metrics" class="tour-metrics"></div>
         </div>
-        <div class="tour-controls">
-          <button id="btn-tour-start" class="primary-btn">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-              <polygon points="6,4 20,12 6,20" />
-            </svg>
-            <span>开始架构导览 (Guided Tour)</span>
-          </button>
-          <div id="tour-nav" class="tour-nav hidden">
-            <button id="btn-tour-prev" class="nav-btn">← 上一步</button>
+
+        <!-- Single-Row Glass Capsule -->
+        <div class="dock-pill" role="toolbar" aria-label="视图控制">
+          <!-- Mode A: Free Explorer + Tour Entry -->
+          <div id="dock-explorer" class="dock-row">
+            <button id="btn-tour-start" class="tour-trigger-btn" title="按步骤了解核心架构">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                <polygon points="6,4 20,12 6,20" />
+              </svg>
+              <span>架构导览</span>
+              <span id="tour-total-pill" class="tour-count-pill">1/6</span>
+            </button>
+
+            <div id="sep-after-tour" class="dock-sep"></div>
+
+            <!-- Compact Explode Slider with 3 Snap Ticks -->
+            <div class="explode-inline" title="拖动或点击刻度点拆解结构">
+              <svg
+                class="explode-icon"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 12 12 17 22 12" />
+                <polyline points="2 17 12 22 22 17" />
+              </svg>
+              <div class="slider-track-wrap">
+                <input
+                  id="explode-slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="0"
+                  aria-label="结构拆解比例"
+                />
+                <div class="slider-ticks" aria-hidden="true">
+                  <button class="tick-dot active" data-explode="0" title="合拢 (0%)"></button>
+                  <button class="tick-dot" data-explode="50" title="半拆 (50%)"></button>
+                  <button class="tick-dot" data-explode="100" title="全拆 (100%)"></button>
+                </div>
+              </div>
+              <span id="explode-value" class="explode-readout">0%</span>
+            </div>
+
+            <div class="dock-sep"></div>
+
+            <!-- Split Button: One-Click Flows Toggle + Chevron Popover for Granular Flows & Layers -->
+            <div class="split-btn" id="flows-split-wrap">
+              <button id="btn-flows-master" class="dock-btn split-main" title="一键开/关光路与液冷流向">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+                <span>链路</span>
+              </button>
+              <button
+                id="btn-flows-menu"
+                class="dock-btn split-caret"
+                title="细分链路与图层开关"
+                aria-expanded="false"
+                aria-controls="popover-flows"
+              >
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <polyline points="18 15 12 9 6 15" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Parts Catalog Drawer Toggle -->
+            <button
+              id="btn-parts-menu"
+              class="dock-btn"
+              title="部件目录"
+              aria-expanded="false"
+              aria-controls="popover-parts"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>目录</span>
+            </button>
+
+            <!-- Reset View Icon-Only Button -->
+            <button id="btn-reset-view" class="dock-icon-btn" title="重置视角 (R)" aria-label="重置视角">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Mode B: Active Guided Tour Stepper -->
+          <div id="dock-tour" class="dock-row hidden">
+            <span class="tour-inline-label">
+              <span class="tour-live-dot"></span>
+              <span>架构导览</span>
+              <span id="tour-step-counter" class="tour-step-counter">1 / 6</span>
+            </span>
+
+            <div class="dock-sep"></div>
+
+            <button id="btn-tour-prev" class="dock-icon-btn" title="上一步 (←)" aria-label="上一步">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+
             <div id="tour-dots" class="tour-dots"></div>
-            <button id="btn-tour-next" class="nav-btn primary-sm">下一步 →</button>
+
+            <button id="btn-tour-next" class="tour-next-btn" title="下一步 (→)">
+              <span id="tour-next-label">下一步</span>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+
+            <div class="dock-sep"></div>
+
+            <button id="btn-tour-close" class="dock-icon-btn" title="退出导览 (Esc)" aria-label="退出导览">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Subtle Interaction Hint -->
-      <div class="interaction-hint">
-        <span>左键旋转</span> · <span>右键平移</span> · <span>滚轮缩放</span> · <span>点击部件固定卡片</span> · <span>Esc 取消固定</span>
+      <!-- Minimal Corner Help Trigger (replaces permanent interaction text bar) -->
+      <div id="help-corner" class="help-corner">
+        <div id="help-tooltip" class="help-tooltip" role="tooltip">
+          <div class="help-row"><kbd>左键</kbd><span>旋转视角</span></div>
+          <div class="help-row"><kbd>右键</kbd><span>平移画布</span></div>
+          <div class="help-row"><kbd>滚轮</kbd><span>缩放细节</span></div>
+          <div class="help-row"><kbd>点击</kbd><span>固定部件卡片</span></div>
+          <div class="help-row"><kbd>R</kbd><span>重置视角</span></div>
+          <div class="help-row"><kbd>Esc</kbd><span>关闭 / 返回</span></div>
+        </div>
+        <button id="btn-help-toggle" class="help-btn" aria-label="操作说明" title="操作说明">?</button>
       </div>
     </div>
 

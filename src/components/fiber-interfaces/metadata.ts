@@ -61,6 +61,7 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['rj45-elec'],
     accentColor: '#60a5fa',
+    focusOffset: [0.6, 1.85, 3.6],
   },
   {
     id: 'lc-bidi',
@@ -78,6 +79,7 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['lc-bidi-flow'],
     accentColor: '#f59e0b',
+    focusOffset: [0.5, 1.75, 3.5],
   },
   {
     id: 'lc-duplex',
@@ -95,6 +97,7 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['lc-duplex-flow'],
     accentColor: '#34d399',
+    focusOffset: [0.5, 1.75, 3.6],
   },
   {
     id: 'mpo-8',
@@ -112,9 +115,10 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['mpo-parallel'],
     accentColor: '#76b900',
+    focusOffset: [0.55, 1.65, 3.3],
     deepDive: {
       targetId: 'nvidia-quantum-x-q3450-ld',
-      label: '回到整机查看 144× MPO 面板布局',
+      label: '返回整机查看 144× MPO 面板',
     },
   },
 ];

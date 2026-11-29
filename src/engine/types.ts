@@ -34,6 +34,7 @@ export interface PartMetadata {
   specs: PartSpec[];
   connectedFlows: string[];
   accentColor: string;
+  focusOffset?: [number, number, number];
   deepDive?: PartDeepDive;
 }
 

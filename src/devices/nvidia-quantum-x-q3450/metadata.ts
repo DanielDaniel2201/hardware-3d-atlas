@@ -69,6 +69,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['serdes', 'cooling', 'power', 'mgmt'],
     accentColor: '#38bdf8',
+    focusOffset: [2.8, 3.2, 2.4],
   },
   {
     id: 'coupe-engine',
@@ -86,6 +87,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['serdes', 'laser-cw', 'optics-data', 'cooling', 'mgmt'],
     accentColor: '#22d3ee',
+    focusOffset: [2.2, 2.6, 2.0],
   },
   {
     id: 'els-modules',
@@ -103,6 +105,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['laser-cw', 'power', 'mgmt'],
     accentColor: '#f59e0b',
+    focusOffset: [2.4, 1.5, 4.8],
   },
   {
     id: 'mpo-front-panel',
@@ -120,9 +123,10 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['optics-data'],
     accentColor: '#76b900',
+    focusOffset: [0.8, 1.3, 4.9],
     deepDive: {
       targetId: 'fiber-interfaces-compare',
-      label: '对比常见网线与光纤接口 (3D)',
+      label: '独立查看组件：光纤接口对比',
     },
   },
   {
@@ -141,6 +145,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['laser-cw', 'optics-data'],
     accentColor: '#4ade80',
+    focusOffset: [4.6, 3.8, 4.6],
   },
   {
     id: 'liquid-coldplates',
@@ -158,6 +163,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['cooling'],
     accentColor: '#0ea5e9',
+    focusOffset: [-4.4, 3.8, 4.2],
   },
   {
     id: 'rear-udq4',
@@ -175,6 +181,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['cooling'],
     accentColor: '#38bdf8',
+    focusOffset: [-3.0, 2.0, -4.8],
   },
   {
     id: 'power-busbar',
@@ -192,6 +199,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['power'],
     accentColor: '#ef4444',
+    focusOffset: [3.2, 2.1, -4.8],
   },
   {
     id: 'mgmt-board',
@@ -209,6 +217,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['mgmt', 'power'],
     accentColor: '#a855f7',
+    focusOffset: [-2.8, 2.6, -3.4],
   },
   {
     id: 'chassis-4u',
@@ -226,6 +235,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: [],
     accentColor: '#94a3b8',
+    focusOffset: [7.6, 5.0, 8.6],
   },
 ];
 

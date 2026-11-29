@@ -33,6 +33,7 @@ export class SignalTracer {
   private manualActiveFlows = new Set<string>();
   private hoverActivePartId: string | null = null;
   private pinnedPartId: string | null = null;
+  private isolatedPartId: string | null = null;
   private tourFlows: Set<string> | null = null;
   private currentExplode = 0;
 
@@ -47,6 +48,7 @@ export class SignalTracer {
     this.currentExplode = 0;
     this.hoverActivePartId = null;
     this.pinnedPartId = null;
+    this.isolatedPartId = null;
     this.tourFlows = null;
     for (const c of categories) {
       this.categoryMap.set(c.id, c);
@@ -130,6 +132,11 @@ export class SignalTracer {
     this.refreshVisibility();
   }
 
+  setIsolatedPart(partId: string | null): void {
+    this.isolatedPartId = partId;
+    this.refreshVisibility();
+  }
+
   setTourFlows(flowIds: string[] | null): void {
     this.tourFlows = flowIds ? new Set(flowIds) : null;
     this.refreshVisibility();
@@ -142,10 +149,30 @@ export class SignalTracer {
   private refreshVisibility(): void {
     const focusPart = this.hoverActivePartId ?? this.pinnedPartId;
 
+    let anyIsolatedManual = false;
+    if (this.isolatedPartId !== null && this.manualActiveFlows.size > 0) {
+      for (const rv of this.visuals) {
+        if (
+          rv.route.partIds.includes(this.isolatedPartId) &&
+          this.manualActiveFlows.has(rv.route.flowId)
+        ) {
+          anyIsolatedManual = true;
+          break;
+        }
+      }
+    }
+
     for (const v of this.visuals) {
       let visible = false;
       if (this.tourFlows !== null) {
         visible = this.tourFlows.has(v.route.flowId);
+      } else if (this.isolatedPartId !== null) {
+        const belongsToIsolated = v.route.partIds.includes(this.isolatedPartId);
+        if (belongsToIsolated) {
+          visible = anyIsolatedManual
+            ? this.manualActiveFlows.has(v.route.flowId)
+            : this.manualActiveFlows.size > 0;
+        }
       } else {
         const manualOn = this.manualActiveFlows.has(v.route.flowId);
         const partOn = focusPart !== null && v.route.partIds.includes(focusPart);

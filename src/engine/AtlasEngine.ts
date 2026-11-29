@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { MaterialLibrary } from './Materials';
 import { SignalTracer } from './SignalTracer';
 import { CalloutManager } from './CalloutManager';
-import type { DeviceBuildResult, DeviceDefinition, PartMetadata } from './types';
+import type { DeviceBuildResult, DeviceDefinition, PartMetadata, TourStep } from './types';
 
 interface CameraTween {
   startPos: THREE.Vector3;
@@ -19,6 +19,9 @@ export interface EngineCallbacks {
   onHoverPart?: (partId: string | null) => void;
   onPinPart?: (partId: string | null) => void;
   onDeepDive?: (targetId: string) => void;
+  onIsolatePart?: (partId: string) => void;
+  onCloseTour?: () => void;
+  onPartClickDuringTour?: (partId: string) => void;
 }
 
 export class AtlasEngine {
@@ -43,6 +46,11 @@ export class AtlasEngine {
 
   private hoveredPartId: string | null = null;
   private pinnedPartId: string | null = null;
+  private isolatedPartId: string | null = null;
+  private preIsolationVis = new Map<THREE.Object3D, boolean>();
+  private preIsolationCamera: { pos: [number, number, number]; target: [number, number, number] } | null = null;
+
+  private isTourMode = false;
   private tourHighlightIds = new Set<string>();
   private activeHighlightIds = new Set<string>();
 
@@ -102,7 +110,7 @@ export class AtlasEngine {
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.075;
-    this.controls.minDistance = 2.2;
+    this.controls.minDistance = 1.6;
     this.controls.maxDistance = 42;
     this.controls.maxPolarAngle = Math.PI * 0.495;
 
@@ -115,23 +123,38 @@ export class AtlasEngine {
     this.tracer = new SignalTracer();
     this.scene.add(this.tracer.group);
 
-    this.callouts = new CalloutManager(
-      viewportEl,
-      calloutSvg,
-      calloutCard,
-      () => {
+    this.callouts = new CalloutManager(viewportEl, calloutSvg, calloutCard, {
+      onUnpin: () => {
         this.pinPart(null);
       },
-      (targetId) => {
+      onDeepDive: (targetId) => {
         this.callbacks.onDeepDive?.(targetId);
-      }
-    );
+      },
+      onIsolate: (partId) => {
+        this.callbacks.onIsolatePart?.(partId);
+      },
+      onCloseTour: () => {
+        this.callbacks.onCloseTour?.();
+      },
+    });
 
     this.setupStudioLighting();
     this.setupStudioFloor();
     this.bindEvents();
     this.handleResize();
     this.animate();
+  }
+
+  get isolatedPart(): string | null {
+    return this.isolatedPartId;
+  }
+
+  get pinnedPart(): string | null {
+    return this.pinnedPartId;
+  }
+
+  getPartMeta(partId: string): PartMetadata | undefined {
+    return this.partMetaMap.get(partId);
   }
 
   private setupStudioLighting(): void {
@@ -196,6 +219,10 @@ export class AtlasEngine {
 
     this.hoveredPartId = null;
     this.pinnedPartId = null;
+    this.isolatedPartId = null;
+    this.preIsolationVis.clear();
+    this.preIsolationCamera = null;
+    this.isTourMode = false;
     this.tourHighlightIds.clear();
     this.activeHighlightIds.clear();
     this.cameraTween = null;
@@ -231,7 +258,7 @@ export class AtlasEngine {
     // Load flows and callout metadata
     this.tracer.load(device.flows, result.flowRoutes);
     this.callouts.setFlowCategories(device.flows);
-    this.callouts.show(null, null, false);
+    this.callouts.hide();
 
     // Position camera immediately at default angle
     const defCam = device.defaultCamera;
@@ -275,6 +302,10 @@ export class AtlasEngine {
 
   resetView(): void {
     if (!this.device) return;
+    if (this.isolatedPartId) {
+      this.frameIsolatedPart(this.isolatedPartId, 750);
+      return;
+    }
     this.pinPart(null);
     this.flyTo(this.device.defaultCamera.position, this.device.defaultCamera.target, 750);
   }
@@ -286,17 +317,149 @@ export class AtlasEngine {
     if (!anchor) return;
     const worldPos = new THREE.Vector3();
     anchor.getWorldPosition(worldPos);
-    const offset = new THREE.Vector3(2.8, 2.2, 3.1);
+
+    const meta = this.partMetaMap.get(partId);
+    const offsetArr = meta?.focusOffset ?? [2.8, 2.2, worldPos.z < -1.8 ? -3.4 : 3.4];
+    const offset = new THREE.Vector3(...offsetArr);
     const camPos = worldPos.clone().add(offset);
-    this.flyTo([camPos.x, camPos.y, camPos.z], [worldPos.x, worldPos.y, worldPos.z], 800);
+    this.flyTo([camPos.x, camPos.y, camPos.z], [worldPos.x, worldPos.y, worldPos.z], 820);
+  }
+
+  isolatePart(partId: string): boolean {
+    if (!this.buildResult || !this.partMetaMap.has(partId)) return false;
+
+    // Record visibility & camera before entering isolation
+    if (!this.isolatedPartId) {
+      this.preIsolationVis.clear();
+      this.buildResult.root.traverse((obj) => {
+        this.preIsolationVis.set(obj, obj.visible);
+      });
+      this.preIsolationCamera = {
+        pos: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
+        target: [this.controls.target.x, this.controls.target.y, this.controls.target.z],
+      };
+    } else {
+      // Restore full tree before switching isolation target
+      for (const [obj, vis] of this.preIsolationVis.entries()) {
+        obj.visible = vis;
+      }
+    }
+
+    this.isolatedPartId = partId;
+    this.hoveredPartId = null;
+
+    // Hide all meshes except those belonging to the isolated part
+    const matchedMeshes: THREE.Mesh[] = [];
+    this.buildResult.root.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        const match = obj.userData.partId === partId;
+        obj.visible = match;
+        if (match) matchedMeshes.push(obj);
+      }
+    });
+
+    // Ensure every ancestor group of matched meshes is visible (even if a layer was toggled off)
+    for (const mesh of matchedMeshes) {
+      let cur: THREE.Object3D | null = mesh.parent;
+      while (cur) {
+        cur.visible = true;
+        cur = cur.parent;
+      }
+    }
+
+    this.pinnedPartId = partId;
+    this.tracer.setHoverPart(null);
+    this.tracer.setIsolatedPart(partId);
+    this.tracer.setPinnedPart(partId);
+    this.refreshHighlights();
+    this.updateCalloutDisplay();
+    this.frameIsolatedPart(partId, 850);
+    this.callbacks.onPinPart?.(partId);
+    return true;
+  }
+
+  private frameIsolatedPart(partId: string, duration: number): void {
+    if (!this.buildResult) return;
+    const box = new THREE.Box3();
+    this.buildResult.root.updateMatrixWorld(true);
+    this.buildResult.root.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.visible && obj.userData.partId === partId) {
+        box.expandByObject(obj);
+      }
+    });
+
+    if (box.isEmpty()) return;
+
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 0.8);
+    const dist = Math.max(maxDim * 1.48, 2.5);
+    const meta = this.partMetaMap.get(partId);
+    const dir = meta?.focusOffset
+      ? new THREE.Vector3(...meta.focusOffset).normalize()
+      : new THREE.Vector3(0.62, 0.52, center.z < -1.8 ? -0.68 : 0.68).normalize();
+
+    const camPos = center.clone().addScaledVector(dir, dist);
+    // Keep camera comfortably above floor
+    camPos.y = Math.max(camPos.y, center.y + 0.6);
+
+    this.flyTo([camPos.x, camPos.y, camPos.z], [center.x, center.y, center.z], duration);
+  }
+
+  exitIsolation(restoreCamera = true): void {
+    if (!this.isolatedPartId || !this.buildResult) return;
+
+    for (const [obj, vis] of this.preIsolationVis.entries()) {
+      obj.visible = vis;
+    }
+    this.preIsolationVis.clear();
+    this.isolatedPartId = null;
+    this.tracer.setIsolatedPart(null);
+
+    this.refreshHighlights();
+    this.updateCalloutDisplay();
+
+    if (restoreCamera) {
+      if (this.preIsolationCamera) {
+        this.flyTo(this.preIsolationCamera.pos, this.preIsolationCamera.target, 780);
+      } else if (this.device) {
+        this.flyTo(this.device.defaultCamera.position, this.device.defaultCamera.target, 780);
+      }
+    }
+    this.preIsolationCamera = null;
   }
 
   pinPart(partId: string | null): void {
     this.pinnedPartId = partId;
     this.tracer.setPinnedPart(partId);
-    this.updateCalloutDisplay();
+    if (!this.isTourMode) {
+      this.updateCalloutDisplay();
+    }
     this.refreshHighlights();
     this.callbacks.onPinPart?.(partId);
+  }
+
+  showTourStep(step: TourStep, index: number, total: number): void {
+    this.isTourMode = true;
+    this.hoveredPartId = null;
+    this.pinnedPartId = null;
+    this.tracer.setHoverPart(null);
+    this.tracer.setPinnedPart(null);
+    this.setTourHighlights(step.highlightPartIds);
+
+    const primaryPartId = step.highlightPartIds[0];
+    const anchor = primaryPartId ? (this.buildResult?.partAnchors.get(primaryPartId) ?? null) : null;
+    this.callouts.showTourStep(step, index, total, anchor);
+    this.callbacks.onPinPart?.(null);
+  }
+
+  clearTourDisplay(): void {
+    this.isTourMode = false;
+    this.setTourHighlights([]);
+    this.updateCalloutDisplay();
   }
 
   setTourHighlights(partIds: string[]): void {
@@ -308,6 +471,13 @@ export class AtlasEngine {
     if (this.hoveredPartId === partId) return;
     this.hoveredPartId = partId;
     this.canvas.style.cursor = partId ? 'pointer' : 'grab';
+
+    if (this.isTourMode) {
+      // Do not hijack the right-side tour card on hover; clicking will exit tour & inspect
+      this.callbacks.onHoverPart?.(partId);
+      return;
+    }
+
     this.tracer.setHoverPart(partId);
     this.updateCalloutDisplay();
     this.refreshHighlights();
@@ -315,20 +485,24 @@ export class AtlasEngine {
   }
 
   private updateCalloutDisplay(): void {
+    if (this.isTourMode) return;
+
     const activeId = this.hoveredPartId ?? this.pinnedPartId;
     if (!activeId || !this.buildResult) {
-      this.callouts.show(null, null, false);
+      this.callouts.hide();
       return;
     }
     const meta = this.partMetaMap.get(activeId) ?? null;
     const anchor = this.buildResult.partAnchors.get(activeId) ?? null;
-    const isPinned = this.pinnedPartId === activeId && this.hoveredPartId === null;
-    this.callouts.show(meta, anchor, isPinned || this.pinnedPartId === activeId);
+    const isPinned = this.pinnedPartId === activeId;
+    const canIsolate =
+      (this.device?.kind ?? 'device') === 'device' && this.isolatedPartId === null;
+    this.callouts.showPart(meta, anchor, isPinned, { canIsolate });
   }
 
   private refreshHighlights(): void {
     const next = new Set<string>();
-    if (this.hoveredPartId) next.add(this.hoveredPartId);
+    if (this.hoveredPartId && !this.isTourMode) next.add(this.hoveredPartId);
     if (this.pinnedPartId) next.add(this.pinnedPartId);
     for (const tid of this.tourHighlightIds) next.add(tid);
 
@@ -386,6 +560,13 @@ export class AtlasEngine {
       if (!orig) return;
 
       const partId = obj.userData.partId as string | undefined;
+
+      // In component isolation mode, keep crisp true PBR materials so fine details shine
+      if (this.isolatedPartId !== null) {
+        obj.material = orig;
+        return;
+      }
+
       const isHighlighted = partId !== undefined && this.activeHighlightIds.has(partId);
 
       if (isHighlighted) {
@@ -441,7 +622,7 @@ export class AtlasEngine {
     this.canvas.addEventListener('pointerleave', (e) => {
       const nextTarget = e.relatedTarget;
       if (nextTarget instanceof Node && this.calloutCardEl.contains(nextTarget)) {
-        return; // Keep hover card open when user moves cursor onto card to click deep-dive
+        return; // Keep hover card open when user moves cursor onto card to click drill-down
       }
       this.setHoverPart(null);
     });
@@ -456,18 +637,18 @@ export class AtlasEngine {
       const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
       if (dist > 5) return; // Was a drag, not a click
       const hitPart = this.pickPartAtEvent(e);
+
+      if (this.isTourMode) {
+        if (hitPart) {
+          this.callbacks.onPartClickDuringTour?.(hitPart);
+        }
+        return;
+      }
+
       if (hitPart) {
         this.pinPart(this.pinnedPartId === hitPart ? null : hitPart);
       } else {
         this.pinPart(null);
-      }
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        this.pinPart(null);
-      } else if (e.key.toLowerCase() === 'r' && document.activeElement?.tagName !== 'INPUT') {
-        this.resetView();
       }
     });
   }

@@ -1,5 +1,16 @@
 import * as THREE from 'three';
-import type { FlowCategory, PartMetadata } from './types';
+import type { FlowCategory, PartMetadata, TourStep } from './types';
+
+export interface CalloutPartOptions {
+  canIsolate?: boolean;
+}
+
+export interface CalloutHandlers {
+  onUnpin?: () => void;
+  onDeepDive?: (targetId: string) => void;
+  onIsolate?: (partId: string) => void;
+  onCloseTour?: () => void;
+}
 
 export class CalloutManager {
   private svgEl: SVGSVGElement;
@@ -9,12 +20,10 @@ export class CalloutManager {
   private dotEl: SVGCircleElement;
   private ringEl: SVGCircleElement;
 
-  private activePart: PartMetadata | null = null;
   private activeAnchor: THREE.Object3D | null = null;
-  private isPinned = false;
+  private isVisible = false;
   private flowMap = new Map<string, FlowCategory>();
-  private onUnpinCallback?: () => void;
-  private onDeepDiveCallback?: (targetId: string) => void;
+  private handlers: CalloutHandlers;
 
   private projVec = new THREE.Vector3();
 
@@ -22,31 +31,31 @@ export class CalloutManager {
     viewportEl: HTMLElement,
     svgEl: SVGSVGElement,
     cardEl: HTMLDivElement,
-    onUnpin?: () => void,
-    onDeepDive?: (targetId: string) => void
+    handlers: CalloutHandlers = {}
   ) {
     this.viewportEl = viewportEl;
     this.svgEl = svgEl;
     this.cardEl = cardEl;
-    this.onUnpinCallback = onUnpin;
-    this.onDeepDiveCallback = onDeepDive;
+    this.handlers = handlers;
 
     const ns = 'http://www.w3.org/2000/svg';
     this.lineEl = document.createElementNS(ns, 'polyline');
     this.lineEl.setAttribute('fill', 'none');
-    this.lineEl.setAttribute('stroke-width', '1.75');
+    this.lineEl.setAttribute('stroke-width', '1.5');
     this.lineEl.setAttribute('stroke-linecap', 'round');
     this.lineEl.setAttribute('stroke-linejoin', 'round');
+    this.lineEl.setAttribute('stroke-opacity', '0.78');
     this.lineEl.style.display = 'none';
 
     this.ringEl = document.createElementNS(ns, 'circle');
     this.ringEl.setAttribute('r', '7');
     this.ringEl.setAttribute('fill', 'none');
     this.ringEl.setAttribute('stroke-width', '1.5');
+    this.ringEl.setAttribute('stroke-opacity', '0.7');
     this.ringEl.style.display = 'none';
 
     this.dotEl = document.createElementNS(ns, 'circle');
-    this.dotEl.setAttribute('r', '3.5');
+    this.dotEl.setAttribute('r', '3.2');
     this.dotEl.style.display = 'none';
 
     this.svgEl.appendChild(this.lineEl);
@@ -61,18 +70,39 @@ export class CalloutManager {
     }
   }
 
-  show(part: PartMetadata | null, anchor: THREE.Object3D | null, pinned: boolean): void {
-    this.activePart = part;
-    this.activeAnchor = anchor;
-    this.isPinned = pinned;
+  hide(): void {
+    this.activeAnchor = null;
+    this.isVisible = false;
+    this.cardEl.classList.add('hidden');
+    this.cardEl.classList.remove('pinned', 'mode-tour');
+    this.hideLeader();
+  }
 
-    if (!part || !anchor) {
-      this.cardEl.classList.add('hidden');
-      this.lineEl.style.display = 'none';
-      this.dotEl.style.display = 'none';
-      this.ringEl.style.display = 'none';
+  private hideLeader(): void {
+    this.lineEl.style.display = 'none';
+    this.dotEl.style.display = 'none';
+    this.ringEl.style.display = 'none';
+  }
+
+  private setLeaderColor(color: string): void {
+    this.lineEl.setAttribute('stroke', color);
+    this.ringEl.setAttribute('stroke', color);
+    this.dotEl.setAttribute('fill', color);
+  }
+
+  showPart(
+    part: PartMetadata | null,
+    anchor: THREE.Object3D | null,
+    pinned: boolean,
+    options: CalloutPartOptions = {}
+  ): void {
+    if (!part) {
+      this.hide();
       return;
     }
+
+    this.activeAnchor = anchor;
+    this.isVisible = true;
 
     const specsHtml = part.specs
       .map(
@@ -89,12 +119,20 @@ export class CalloutManager {
       })
       .join('');
 
-    const deepDiveHtml = part.deepDive
-      ? `<button class="callout-deep-dive" data-target-id="${part.deepDive.targetId}">
+    let actionHtml = '';
+    if (part.deepDive) {
+      actionHtml = `
+        <button class="callout-deep-dive" data-action="deep-dive" data-target-id="${part.deepDive.targetId}">
           <span>${part.deepDive.label}</span>
           <span class="arrow">→</span>
-        </button>`
-      : '';
+        </button>`;
+    } else if (options.canIsolate) {
+      actionHtml = `
+        <button class="callout-deep-dive" data-action="isolate" data-part-id="${part.id}">
+          <span>独立查看组件</span>
+          <span class="arrow">→</span>
+        </button>`;
+    }
 
     this.cardEl.style.setProperty('--accent', part.accentColor);
     this.cardEl.innerHTML = `
@@ -106,81 +144,123 @@ export class CalloutManager {
         </div>
         ${
           pinned
-            ? `<button class="callout-pin-btn" title="取消固定 (Esc)">已固定 ×</button>`
+            ? `<button class="callout-close-btn" title="关闭 (Esc)" aria-label="关闭卡片">×</button>`
             : `<span class="callout-hover-tip">点击固定</span>`
         }
       </div>
       <p class="callout-desc">${part.description}</p>
       <div class="callout-specs">${specsHtml}</div>
       ${flowsHtml ? `<div class="callout-flows">${flowsHtml}</div>` : ''}
-      ${deepDiveHtml}
+      ${actionHtml}
     `;
 
-    const unpinBtn = this.cardEl.querySelector('.callout-pin-btn');
-    if (unpinBtn) {
-      unpinBtn.addEventListener('click', (e) => {
+    const closeBtn = this.cardEl.querySelector('.callout-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.onUnpinCallback?.();
+        this.handlers.onUnpin?.();
       });
     }
 
-    const deepDiveBtn = this.cardEl.querySelector<HTMLButtonElement>('.callout-deep-dive');
-    if (deepDiveBtn && part.deepDive) {
-      const targetId = part.deepDive.targetId;
-      deepDiveBtn.addEventListener('click', (e) => {
+    const actionBtn = this.cardEl.querySelector<HTMLButtonElement>('.callout-deep-dive');
+    if (actionBtn) {
+      actionBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.onDeepDiveCallback?.(targetId);
+        if (actionBtn.dataset.action === 'deep-dive' && actionBtn.dataset.targetId) {
+          this.handlers.onDeepDive?.(actionBtn.dataset.targetId);
+        } else if (actionBtn.dataset.action === 'isolate' && actionBtn.dataset.partId) {
+          this.handlers.onIsolate?.(actionBtn.dataset.partId);
+        }
+      });
+    }
+
+    this.cardEl.classList.remove('hidden', 'mode-tour');
+    this.cardEl.classList.toggle('pinned', pinned);
+    this.setLeaderColor(part.accentColor);
+
+    if (!anchor) {
+      this.hideLeader();
+    }
+  }
+
+  showTourStep(
+    step: TourStep,
+    index: number,
+    total: number,
+    anchor: THREE.Object3D | null
+  ): void {
+    this.activeAnchor = anchor;
+    this.isVisible = true;
+
+    const metricsHtml = step.metrics
+      .map((m) => `<span class="tour-metric-chip">${m}</span>`)
+      .join('');
+
+    this.cardEl.style.setProperty('--accent', '#76b900');
+    this.cardEl.innerHTML = `
+      <div class="callout-head">
+        <div class="callout-title-wrap">
+          <span class="tour-card-badge">架构导览 · ${index + 1} / ${total}</span>
+          <h4>${step.title}</h4>
+        </div>
+        <button class="callout-close-btn" title="退出导览 (Esc)" aria-label="退出导览">×</button>
+      </div>
+      <p class="callout-desc">${step.body}</p>
+      ${metricsHtml ? `<div class="tour-metrics">${metricsHtml}</div>` : ''}
+    `;
+
+    const closeBtn = this.cardEl.querySelector('.callout-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.handlers.onCloseTour?.();
       });
     }
 
     this.cardEl.classList.remove('hidden');
-    this.cardEl.classList.toggle('pinned', pinned);
-    this.lineEl.setAttribute('stroke', part.accentColor);
-    this.ringEl.setAttribute('stroke', part.accentColor);
-    this.dotEl.setAttribute('fill', part.accentColor);
+    this.cardEl.classList.add('pinned', 'mode-tour');
+    this.setLeaderColor('#76b900');
+
+    if (!anchor) {
+      this.hideLeader();
+    }
   }
 
   update(camera: THREE.PerspectiveCamera): void {
-    if (!this.activePart || !this.activeAnchor) return;
+    if (!this.isVisible || !this.activeAnchor) {
+      this.hideLeader();
+      return;
+    }
 
-    const rect = this.viewportEl.getBoundingClientRect();
-    const w = rect.width;
-    const h = rect.height;
+    const vpRect = this.viewportEl.getBoundingClientRect();
+    const cardRect = this.cardEl.getBoundingClientRect();
+    const w = vpRect.width;
+    const h = vpRect.height;
 
     this.activeAnchor.getWorldPosition(this.projVec);
     this.projVec.project(camera);
 
-    // Hide if behind camera
+    // Hide leader line if behind camera or out of bounds
     if (this.projVec.z > 1) {
-      this.lineEl.style.display = 'none';
-      this.dotEl.style.display = 'none';
-      this.ringEl.style.display = 'none';
+      this.hideLeader();
       return;
     }
 
     const ax = (this.projVec.x * 0.5 + 0.5) * w;
     const ay = (-this.projVec.y * 0.5 + 0.5) * h;
 
-    // Position card cleanly on the right side (non-obstructive, clamped inside viewport)
-    const cardW = 310;
-    const cardH = this.cardEl.offsetHeight || 220;
-    const marginRight = 22;
-    const topBarOffset = 76;
-    const bottomDockOffset = 104;
+    const cardLeft = cardRect.left - vpRect.left;
+    const cardTop = cardRect.top - vpRect.top;
 
-    const cardLeft = Math.max(330, w - cardW - marginRight);
-    let cardTop = Math.min(
-      Math.max(topBarOffset, ay - cardH * 0.35),
-      Math.max(topBarOffset, h - cardH - bottomDockOffset)
-    );
+    // Avoid tangled line when anchor is behind/overlapping the right card or off-screen
+    if (ax > cardLeft - 14 || ax < -40 || ay < -40 || ay > h + 40) {
+      this.hideLeader();
+      return;
+    }
 
-    this.cardEl.style.left = `${cardLeft}px`;
-    this.cardEl.style.top = `${cardTop}px`;
-
-    // Crisp angled leader line from 3D anchor -> elbow -> left edge of card
     const connectX = cardLeft;
-    const connectY = cardTop + 36;
-    const elbowX = Math.max(ax + 34, Math.min(connectX - 28, (ax + connectX) * 0.62));
+    const connectY = cardTop + Math.min(42, Math.max(24, cardRect.height * 0.18));
+    const elbowX = Math.max(ax + 28, Math.min(connectX - 24, (ax + connectX) * 0.65));
 
     this.lineEl.setAttribute('points', `${ax},${ay} ${elbowX},${connectY} ${connectX},${connectY}`);
     this.dotEl.setAttribute('cx', `${ax}`);

@@ -227,7 +227,7 @@ function buildFiberCompareRoutes(): FlowRoute[] {
 export const FIBER_INTERFACES_COMPONENT: DeviceDefinition = {
   id: 'fiber-interfaces-compare',
   kind: 'component',
-  name: '常见网线与光纤接口对比 (3D)',
+  name: '常见网线与光纤接口对比',
   subtitle: 'RJ45 铜缆 · LC 单纤 BiDi · LC 双纤 · MPO-8 多芯并行',
   specPills: ['1G 铜缆', '1 芯 BiDi', '2 芯 LC 双工', '8 芯 MPO 800G'],
   parts: FIBER_COMPARE_PARTS,
