@@ -65,12 +65,12 @@ body,
   top: 12px;
   left: 12px;
   right: 12px;
-  height: 52px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 0 16px;
+  gap: 12px;
+  padding: 0 14px;
   background: var(--glass-bg);
   backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
@@ -114,6 +114,65 @@ body,
   background: var(--glass-border);
 }
 
+/* Top Mode Switcher: 整机 / 组件 */
+.mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.mode-tab {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.mode-tab:hover {
+  color: var(--text-primary);
+}
+
+.mode-tab.active {
+  background: rgba(118, 185, 0, 0.22);
+  color: #d9f99d;
+  box-shadow: inset 0 0 0 1px rgba(118, 185, 0, 0.45);
+}
+
+.back-chip-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.back-chip-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+}
+
+.back-chip-btn.hidden {
+  display: none;
+}
+
 .device-switcher {
   display: flex;
   align-items: center;
@@ -132,6 +191,10 @@ body,
   font-family: var(--font-sans);
   cursor: pointer;
   outline: none;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #device-select option {
@@ -183,6 +246,8 @@ body,
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.15s ease;
 }
 
@@ -630,6 +695,42 @@ body,
   display: inline-block;
 }
 
+/* Deep-Dive Action inside Callout Card */
+.callout-deep-dive {
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--accent, #76b900) 45%, rgba(148, 163, 184, 0.25));
+  background: color-mix(in srgb, var(--accent, #76b900) 14%, rgba(15, 23, 42, 0.6));
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.callout-deep-dive:hover {
+  background: color-mix(in srgb, var(--accent, #76b900) 26%, rgba(15, 23, 42, 0.7));
+  border-color: color-mix(in srgb, var(--accent, #76b900) 75%, white);
+  transform: translateY(-1px);
+}
+
+.callout-deep-dive .arrow {
+  font-family: var(--font-mono);
+  color: var(--accent, #76b900);
+  transition: transform 0.15s ease;
+}
+
+.callout-deep-dive:hover .arrow {
+  transform: translateX(3px);
+}
+
 /* Bottom Guided Tour Dock */
 .tour-dock {
   position: fixed;
@@ -825,9 +926,14 @@ body,
   white-space: nowrap;
 }
 
-@media (max-width: 1100px) {
-  .spec-pills,
+@media (max-width: 1380px) {
   .device-subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .spec-pills {
     display: none;
   }
   .tour-dock {

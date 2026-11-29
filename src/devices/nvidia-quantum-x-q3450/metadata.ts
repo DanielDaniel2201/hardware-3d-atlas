@@ -120,6 +120,10 @@ export const Q3450_PARTS: PartMetadata[] = [
     ],
     connectedFlows: ['optics-data'],
     accentColor: '#76b900',
+    deepDive: {
+      targetId: 'fiber-interfaces-compare',
+      label: '对比常见网线与光纤接口 (3D)',
+    },
   },
   {
     id: 'fiber-shuffle',

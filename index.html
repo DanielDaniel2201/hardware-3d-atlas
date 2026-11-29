@@ -27,25 +27,29 @@
         <div class="brand-cluster">
           <div class="brand-logo">
             <span class="brand-dot"></span>
-            <span class="brand-name">HARDWARE 3D ATLAS</span>
+            <span class="brand-name">3D ATLAS</span>
           </div>
           <div class="divider-v"></div>
-          <div class="device-switcher">
-            <select id="device-select" aria-label="Select Hardware Device"></select>
-            <span id="device-subtitle" class="device-subtitle"></span>
+          <div class="mode-tabs" role="tablist" aria-label="视图切换">
+            <button id="tab-mode-device" class="mode-tab active" data-mode="device" role="tab" aria-selected="true">
+              整机
+            </button>
+            <button id="tab-mode-component" class="mode-tab" data-mode="component" role="tab" aria-selected="false">
+              组件
+            </button>
           </div>
+          <select id="device-select" aria-label="选择模型"></select>
         </div>
-        <div id="spec-pills" class="spec-pills"></div>
         <div class="top-actions">
           <button id="btn-reset-view" class="icon-btn" title="重置视角 (R)">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
               <path d="M3 3v5h5" />
             </svg>
             <span>重置视角</span>
           </button>
           <button id="btn-toggle-sidebar" class="icon-btn" title="收起/展开控制面板">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="3" width="18" height="18" rx="2" />
               <path d="M9 3v18" />
             </svg>
@@ -59,7 +63,7 @@
         <!-- Section: Explode & Layers -->
         <section class="panel-section">
           <div class="section-header">
-            <h3>结构拆解与图层</h3>
+            <h3 id="explode-section-title">结构拆解与图层</h3>
             <span id="explode-value" class="mono-badge">0%</span>
           </div>
           <div class="explode-control">
@@ -101,7 +105,7 @@
         <!-- Section: Component Catalog -->
         <section class="panel-section grow">
           <div class="section-header">
-            <h3>核心子系统索引</h3>
+            <h3 id="parts-section-title">核心子系统索引</h3>
             <span id="part-count" class="mono-badge">0</span>
           </div>
           <div id="parts-list" class="parts-list"></div>

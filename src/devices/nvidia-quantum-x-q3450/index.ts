@@ -203,11 +203,16 @@ function buildFlowRoutes(
 
 export const NVIDIA_QUANTUM_X_Q3450: DeviceDefinition = {
   id: 'nvidia-quantum-x-q3450-ld',
+  kind: 'device',
   name: 'NVIDIA Quantum-X Photonics Q3450-LD',
   subtitle: '4U 115.2 Tb/s 硅光共封装 (CPO) InfiniBand 交换机',
   specPills: ['115.2 Tb/s', '144×800G XDR', '4× Quantum-3', '18× ELS', '4U 液冷 CPO'],
   parts: Q3450_PARTS,
   flows: Q3450_FLOWS,
+  defaultActiveFlows: ['laser-cw', 'optics-data'],
+  explodeSectionTitle: '结构拆解与图层',
+  partsSectionTitle: '核心子系统索引',
+  floorExplodeDrop: 1.38,
   layers: Q3450_LAYERS,
   cameraPresets: Q3450_CAMERA_PRESETS,
   defaultCamera: {

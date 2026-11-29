@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { MaterialLibrary } from './Materials';
 
+export type AtlasViewKind = 'device' | 'component';
+
 export type PartCategory =
   | 'silicon'
   | 'optics'
@@ -8,11 +10,18 @@ export type PartCategory =
   | 'cooling'
   | 'power'
   | 'chassis'
-  | 'management';
+  | 'management'
+  | 'copper'
+  | 'fiber';
 
 export interface PartSpec {
   label: string;
   value: string;
+}
+
+export interface PartDeepDive {
+  targetId: string;
+  label: string;
 }
 
 export interface PartMetadata {
@@ -25,6 +34,7 @@ export interface PartMetadata {
   specs: PartSpec[];
   connectedFlows: string[];
   accentColor: string;
+  deepDive?: PartDeepDive;
 }
 
 export interface FlowCategory {
@@ -102,11 +112,16 @@ export interface DeviceBuildResult {
 
 export interface DeviceDefinition {
   id: string;
+  kind?: AtlasViewKind;
   name: string;
   subtitle: string;
   specPills: string[];
   parts: PartMetadata[];
   flows: FlowCategory[];
+  defaultActiveFlows?: string[];
+  explodeSectionTitle?: string;
+  partsSectionTitle?: string;
+  floorExplodeDrop?: number;
   layers: LayerControl[];
   cameraPresets: CameraPreset[];
   defaultCamera: {

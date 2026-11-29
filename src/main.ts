@@ -1,8 +1,12 @@
 import './styles/main.css';
 import { AtlasEngine } from './engine/AtlasEngine';
 import { TourController } from './engine/TourController';
-import { DEVICE_REGISTRY, getDeviceById } from './devices/registry';
-import type { DeviceDefinition } from './engine/types';
+import {
+  DEVICE_REGISTRY,
+  getDeviceById,
+  getRegistryByKind,
+} from './devices/registry';
+import type { AtlasViewKind, DeviceDefinition } from './engine/types';
 
 // DOM References
 const viewportEl = document.getElementById('viewport-container') as HTMLElement;
@@ -10,14 +14,15 @@ const canvas = document.getElementById('webgl-canvas') as HTMLCanvasElement;
 const calloutSvg = document.getElementById('callout-svg') as unknown as SVGSVGElement;
 const calloutCard = document.getElementById('callout-card') as HTMLDivElement;
 
+const modeTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.mode-tab[data-mode]'));
 const deviceSelect = document.getElementById('device-select') as HTMLSelectElement;
-const deviceSubtitle = document.getElementById('device-subtitle') as HTMLSpanElement;
-const specPillsEl = document.getElementById('spec-pills') as HTMLDivElement;
 
 const sidebar = document.getElementById('control-sidebar') as HTMLElement;
 const btnToggleSidebar = document.getElementById('btn-toggle-sidebar') as HTMLButtonElement;
 const btnResetView = document.getElementById('btn-reset-view') as HTMLButtonElement;
 
+const explodeSectionTitle = document.getElementById('explode-section-title') as HTMLHeadingElement;
+const partsSectionTitle = document.getElementById('parts-section-title') as HTMLHeadingElement;
 const explodeSlider = document.getElementById('explode-slider') as HTMLInputElement;
 const explodeValue = document.getElementById('explode-value') as HTMLSpanElement;
 const explodeChips = Array.from(document.querySelectorAll<HTMLButtonElement>('.chip-btn[data-explode]'));
@@ -43,9 +48,11 @@ const btnTourNext = document.getElementById('btn-tour-next') as HTMLButtonElemen
 const tourDotsEl = document.getElementById('tour-dots') as HTMLDivElement;
 
 // App State
+let activeMode: AtlasViewKind = 'device';
 let activeDevice: DeviceDefinition = DEVICE_REGISTRY[0];
+let lastDeviceId: string = DEVICE_REGISTRY[0].id;
 const activeLayerState = new Map<string, boolean>();
-const manualFlows = new Set<string>(['laser-cw', 'optics-data']);
+const manualFlows = new Set<string>();
 let pinnedPartId: string | null = null;
 
 // Initialize 3D Engine
@@ -53,6 +60,13 @@ const engine = new AtlasEngine(canvas, viewportEl, calloutSvg, calloutCard, {
   onPinPart: (partId) => {
     pinnedPartId = partId;
     syncPartListActive();
+  },
+  onDeepDive: (targetId) => {
+    const target = getDeviceById(targetId);
+    if (activeMode === 'device') {
+      lastDeviceId = activeDevice.id;
+    }
+    switchToEntry(target);
   },
 });
 
@@ -132,19 +146,55 @@ function syncPartListActive(): void {
   });
 }
 
+function populateEntryDropdown(kind: AtlasViewKind, selectedId: string): void {
+  const list = getRegistryByKind(kind);
+  deviceSelect.innerHTML = '';
+  for (const entry of list) {
+    const opt = document.createElement('option');
+    opt.value = entry.id;
+    opt.textContent = entry.name;
+    deviceSelect.appendChild(opt);
+  }
+  deviceSelect.value = selectedId;
+}
+
+function syncModeTabsUI(): void {
+  modeTabs.forEach((btn) => {
+    const isAct = btn.dataset.mode === activeMode;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', String(isAct));
+  });
+}
+
+function switchToEntry(entry: DeviceDefinition): void {
+  activeMode = entry.kind ?? 'device';
+  if (activeMode === 'device') {
+    lastDeviceId = entry.id;
+  }
+  populateEntryDropdown(activeMode, entry.id);
+  syncModeTabsUI();
+  mountDevice(entry);
+}
+
 function mountDevice(device: DeviceDefinition): void {
   tour.stop();
   activeDevice = device;
+  pinnedPartId = null;
   engine.loadDevice(device);
 
-  // Header
-  deviceSubtitle.textContent = device.subtitle;
-  specPillsEl.innerHTML = device.specPills
-    .map((pill) => `<span class="spec-pill">${pill}</span>`)
-    .join('');
+  // Dynamic sidebar section titles
+  explodeSectionTitle.textContent = device.explodeSectionTitle ?? '结构拆解与图层';
+  partsSectionTitle.textContent = device.partsSectionTitle ?? '核心子系统索引';
 
   // Reset explode
   setExplodeUI(0);
+
+  // Reset default active flows for this entry
+  manualFlows.clear();
+  const initialFlows = device.defaultActiveFlows ?? device.flows.slice(0, 2).map((f) => f.id);
+  for (const fid of initialFlows) {
+    manualFlows.add(fid);
+  }
 
   // Layers
   activeLayerState.clear();
@@ -233,16 +283,24 @@ function mountDevice(device: DeviceDefinition): void {
   });
 }
 
-// Populate Device Dropdown
-for (const dev of DEVICE_REGISTRY) {
-  const opt = document.createElement('option');
-  opt.value = dev.id;
-  opt.textContent = dev.name;
-  deviceSelect.appendChild(opt);
-}
+// Mode Tabs Binding: 整机 / 组件
+modeTabs.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const nextMode = btn.dataset.mode as AtlasViewKind;
+    if (nextMode === activeMode) return;
+    if (nextMode === 'device') {
+      switchToEntry(getDeviceById(lastDeviceId));
+      return;
+    }
+    const entries = getRegistryByKind(nextMode);
+    if (entries.length > 0) {
+      switchToEntry(entries[0]);
+    }
+  });
+});
 
 deviceSelect.addEventListener('change', () => {
-  mountDevice(getDeviceById(deviceSelect.value));
+  switchToEntry(getDeviceById(deviceSelect.value));
 });
 
 // Controls Binding
@@ -284,4 +342,4 @@ btnTourNext.addEventListener('click', () => tour.next());
 btnTourClose.addEventListener('click', () => tour.stop());
 
 // Boot First Device
-mountDevice(DEVICE_REGISTRY[0]);
+switchToEntry(DEVICE_REGISTRY[0]);

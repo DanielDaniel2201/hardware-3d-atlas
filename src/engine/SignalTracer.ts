@@ -44,6 +44,10 @@ export class SignalTracer {
 
   load(categories: FlowCategory[], routes: FlowRoute[]): void {
     this.clear();
+    this.currentExplode = 0;
+    this.hoverActivePartId = null;
+    this.pinnedPartId = null;
+    this.tourFlows = null;
     for (const c of categories) {
       this.categoryMap.set(c.id, c);
     }

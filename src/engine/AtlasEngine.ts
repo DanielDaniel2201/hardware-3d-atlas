@@ -18,11 +18,13 @@ interface CameraTween {
 export interface EngineCallbacks {
   onHoverPart?: (partId: string | null) => void;
   onPinPart?: (partId: string | null) => void;
+  onDeepDive?: (targetId: string) => void;
 }
 
 export class AtlasEngine {
   private canvas: HTMLCanvasElement;
   private viewportEl: HTMLElement;
+  private calloutCardEl: HTMLDivElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -69,6 +71,7 @@ export class AtlasEngine {
   ) {
     this.canvas = canvas;
     this.viewportEl = viewportEl;
+    this.calloutCardEl = calloutCard;
     this.callbacks = callbacks;
 
     this.renderer = new THREE.WebGLRenderer({
@@ -112,9 +115,17 @@ export class AtlasEngine {
     this.tracer = new SignalTracer();
     this.scene.add(this.tracer.group);
 
-    this.callouts = new CalloutManager(viewportEl, calloutSvg, calloutCard, () => {
-      this.pinPart(null);
-    });
+    this.callouts = new CalloutManager(
+      viewportEl,
+      calloutSvg,
+      calloutCard,
+      () => {
+        this.pinPart(null);
+      },
+      (targetId) => {
+        this.callbacks.onDeepDive?.(targetId);
+      }
+    );
 
     this.setupStudioLighting();
     this.setupStudioFloor();
@@ -187,8 +198,10 @@ export class AtlasEngine {
     this.pinnedPartId = null;
     this.tourHighlightIds.clear();
     this.activeHighlightIds.clear();
+    this.cameraTween = null;
     this.targetExplode = 0;
     this.currentExplode = 0;
+    this.tracer.setExplodeFactor(0);
     if (this.floorMesh) this.floorMesh.position.y = this.floorBaseY;
     if (this.floorGrid) this.floorGrid.position.y = this.gridBaseY;
     this.isXRay = false;
@@ -425,7 +438,17 @@ export class AtlasEngine {
       this.setHoverPart(hitPart);
     });
 
-    this.canvas.addEventListener('pointerleave', () => {
+    this.canvas.addEventListener('pointerleave', (e) => {
+      const nextTarget = e.relatedTarget;
+      if (nextTarget instanceof Node && this.calloutCardEl.contains(nextTarget)) {
+        return; // Keep hover card open when user moves cursor onto card to click deep-dive
+      }
+      this.setHoverPart(null);
+    });
+
+    this.calloutCardEl.addEventListener('pointerleave', (e) => {
+      const nextTarget = e.relatedTarget;
+      if (nextTarget === this.canvas) return;
       this.setHoverPart(null);
     });
 
@@ -486,7 +509,8 @@ export class AtlasEngine {
         }
       }
       // Smoothly lower studio floor so downward-exploding chassis bottom pan never clips
-      const floorDrop = 1.38 * this.currentExplode;
+      const maxDrop = this.device?.floorExplodeDrop ?? 1.38;
+      const floorDrop = maxDrop * this.currentExplode;
       if (this.floorMesh) this.floorMesh.position.y = this.floorBaseY - floorDrop;
       if (this.floorGrid) this.floorGrid.position.y = this.gridBaseY - floorDrop;
       this.tracer.setExplodeFactor(this.currentExplode);

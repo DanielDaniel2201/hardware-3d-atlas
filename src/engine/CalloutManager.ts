@@ -14,6 +14,7 @@ export class CalloutManager {
   private isPinned = false;
   private flowMap = new Map<string, FlowCategory>();
   private onUnpinCallback?: () => void;
+  private onDeepDiveCallback?: (targetId: string) => void;
 
   private projVec = new THREE.Vector3();
 
@@ -21,12 +22,14 @@ export class CalloutManager {
     viewportEl: HTMLElement,
     svgEl: SVGSVGElement,
     cardEl: HTMLDivElement,
-    onUnpin?: () => void
+    onUnpin?: () => void,
+    onDeepDive?: (targetId: string) => void
   ) {
     this.viewportEl = viewportEl;
     this.svgEl = svgEl;
     this.cardEl = cardEl;
     this.onUnpinCallback = onUnpin;
+    this.onDeepDiveCallback = onDeepDive;
 
     const ns = 'http://www.w3.org/2000/svg';
     this.lineEl = document.createElementNS(ns, 'polyline');
@@ -86,6 +89,13 @@ export class CalloutManager {
       })
       .join('');
 
+    const deepDiveHtml = part.deepDive
+      ? `<button class="callout-deep-dive" data-target-id="${part.deepDive.targetId}">
+          <span>${part.deepDive.label}</span>
+          <span class="arrow">→</span>
+        </button>`
+      : '';
+
     this.cardEl.style.setProperty('--accent', part.accentColor);
     this.cardEl.innerHTML = `
       <div class="callout-head">
@@ -103,6 +113,7 @@ export class CalloutManager {
       <p class="callout-desc">${part.description}</p>
       <div class="callout-specs">${specsHtml}</div>
       ${flowsHtml ? `<div class="callout-flows">${flowsHtml}</div>` : ''}
+      ${deepDiveHtml}
     `;
 
     const unpinBtn = this.cardEl.querySelector('.callout-pin-btn');
@@ -110,6 +121,15 @@ export class CalloutManager {
       unpinBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.onUnpinCallback?.();
+      });
+    }
+
+    const deepDiveBtn = this.cardEl.querySelector<HTMLButtonElement>('.callout-deep-dive');
+    if (deepDiveBtn && part.deepDive) {
+      const targetId = part.deepDive.targetId;
+      deepDiveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onDeepDiveCallback?.(targetId);
       });
     }
 
