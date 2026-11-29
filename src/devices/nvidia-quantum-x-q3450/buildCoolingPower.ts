@@ -14,6 +14,12 @@ export interface CoolingPowerBuildOut {
   busbarAnchor: THREE.Object3D;
 }
 
+export const COOLING_POWER_EXPLODE = {
+  coolingLoops: [0, 2.35, 0] as [number, number, number],
+  rearUdq: [0, 0.88, -2.4] as [number, number, number],
+  powerBusbar: [0, -0.55, -2.5] as [number, number, number],
+};
+
 function tagPart(obj: THREE.Object3D, partId: string): void {
   obj.traverse((child) => {
     child.userData.partId = partId;
@@ -81,43 +87,9 @@ export function buildCoolingAndPower(materials: MaterialLibrary): CoolingPowerBu
     coolingGroup.add(cp);
   });
 
-  // Dual Parallel Coolant Piping (Loop A: Left, Loop B: Right)
-  for (const side of [-1, 1]) {
-    const outerX = side * 1.78;
-    const innerX = side * 1.42;
-    const asicX = side * 0.96;
-    const pipeY = plateBaseY + 0.11;
-
-    // Supply Pipe (Coolant Blue): Rear UDQ4 -> Rear Cold Plate -> Front Cold Plate
-    const supplyCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(outerX, -0.08, -CHASSIS_D / 2 + 0.18),
-      new THREE.Vector3(outerX, pipeY, -3.4),
-      new THREE.Vector3(outerX, pipeY, -2.32),
-      new THREE.Vector3(asicX + side * 0.36, pipeY, -2.32),
-      new THREE.Vector3(asicX + side * 0.36, pipeY + 0.14, -0.52),
-      new THREE.Vector3(asicX + side * 0.36, pipeY, -0.22),
-    ]);
-    const supplyPipe = new THREE.Mesh(
-      new THREE.TubeGeometry(supplyCurve, 44, 0.048, 12, false),
-      materials.tubingSupply
-    );
-    coolingGroup.add(supplyPipe);
-
-    // Return Pipe (Warm Coral/Red): Front Cold Plate -> Rear Cold Plate -> Rear UDQ4
-    const returnCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(asicX - side * 0.36, pipeY, -0.22),
-      new THREE.Vector3(asicX - side * 0.36, pipeY + 0.18, -0.65),
-      new THREE.Vector3(asicX - side * 0.36, pipeY, -2.36),
-      new THREE.Vector3(innerX, pipeY, -2.65),
-      new THREE.Vector3(innerX, pipeY, -3.45),
-      new THREE.Vector3(innerX, -0.08, -CHASSIS_D / 2 + 0.18),
-    ]);
-    const returnPipe = new THREE.Mesh(
-      new THREE.TubeGeometry(returnCurve, 44, 0.048, 12, false),
-      materials.tubingReturn
-    );
-    coolingGroup.add(returnPipe);
-  }
+  // NOTE: Dual parallel coolant supply & return hoses are built dynamically in cableRoutes.ts
+  // so they stretch smoothly between Rear UDQ4 couplings and Cold Plate barbs during explode
+  // and stay 100% aligned with SignalTracer fluid pulses.
 
   const coldPlateAnchor = new THREE.Object3D();
   coldPlateAnchor.position.set(-0.96, plateBaseY + 0.24, 0.55);
@@ -127,7 +99,7 @@ export function buildCoolingAndPower(materials: MaterialLibrary): CoolingPowerBu
   explodables.push({
     object: coolingGroup,
     basePos: coolingGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, 1.48, 0),
+    explodeDelta: new THREE.Vector3(...COOLING_POWER_EXPLODE.coolingLoops),
   });
 
   // =========================================================================
@@ -179,7 +151,7 @@ export function buildCoolingAndPower(materials: MaterialLibrary): CoolingPowerBu
   explodables.push({
     object: rearUdqGroup,
     basePos: rearUdqGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, 0.25, -0.68),
+    explodeDelta: new THREE.Vector3(...COOLING_POWER_EXPLODE.rearUdq),
   });
 
   // =========================================================================
@@ -228,7 +200,7 @@ export function buildCoolingAndPower(materials: MaterialLibrary): CoolingPowerBu
   explodables.push({
     object: powerBusbarGroup,
     basePos: powerBusbarGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, -0.22, -0.72),
+    explodeDelta: new THREE.Vector3(...COOLING_POWER_EXPLODE.powerBusbar),
   });
 
   return {

@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { MaterialLibrary } from '../../engine/Materials';
 import type { ExplodableEntry } from '../../engine/types';
 import { CHASSIS_D } from './buildChassis';
-import { ASIC_CENTERS } from './buildMainboard';
 
 export interface OpticsBuildOut {
   elsGroup: THREE.Group;
@@ -11,6 +10,12 @@ export interface OpticsBuildOut {
   elsAnchor: THREE.Object3D;
   shuffleAnchor: THREE.Object3D;
 }
+
+export const OPTICS_EXPLODE = {
+  elsCage: [0, -0.12, 1.1] as [number, number, number],
+  elsSlide: [0, -0.25, 3.15] as [number, number, number],
+  shuffleTray: [0, 3.3, 0.95] as [number, number, number],
+};
 
 function tagPart(obj: THREE.Object3D, partId: string): void {
   obj.traverse((child) => {
@@ -36,6 +41,11 @@ export function buildOptics(materials: MaterialLibrary): OpticsBuildOut {
   elsCage.position.set(0, -0.52, CHASSIS_D / 2 - 0.62);
   elsCage.userData.partId = 'els-modules';
   elsGroup.add(elsCage);
+  explodables.push({
+    object: elsCage,
+    basePos: elsCage.position.clone(),
+    explodeDelta: new THREE.Vector3(...OPTICS_EXPLODE.elsCage),
+  });
 
   const elsSlideGroup = new THREE.Group();
   elsSlideGroup.name = 'ELSHotSwapArray';
@@ -93,7 +103,7 @@ export function buildOptics(materials: MaterialLibrary): OpticsBuildOut {
   explodables.push({
     object: elsSlideGroup,
     basePos: elsSlideGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, -0.06, 1.48),
+    explodeDelta: new THREE.Vector3(...OPTICS_EXPLODE.elsSlide),
   });
 
   // =========================================================================
@@ -135,43 +145,9 @@ export function buildOptics(materials: MaterialLibrary): OpticsBuildOut {
   shuffleAccent.position.set(0, trayY + 0.145, 2.55);
   shuffleGroup.add(shuffleAccent);
 
-  // Amber PM Fiber Bundles (ELS -> Fiber Shuffle -> 4 CPO ASIC clusters)
-  for (let i = 0; i < 6; i++) {
-    const startX = -1.55 + i * 0.62;
-    const targetAsic = ASIC_CENTERS[i % 4];
-    const pmCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(startX, -0.35, 3.15),
-      new THREE.Vector3(startX, trayY + 0.04, 2.8),
-      new THREE.Vector3(startX * 0.85, trayY + 0.07, 2.0),
-      new THREE.Vector3(targetAsic.x + (i % 2 === 0 ? -0.32 : 0.32), trayY + 0.04, targetAsic.z + 0.6),
-      new THREE.Vector3(targetAsic.x + (i % 2 === 0 ? -0.32 : 0.32), -0.42, targetAsic.z + 0.56),
-    ]);
-    const pmTube = new THREE.Mesh(
-      new THREE.TubeGeometry(pmCurve, 28, 0.018, 6, false),
-      materials.fiberPM
-    );
-    shuffleGroup.add(pmTube);
-  }
-
-  // Emerald-Green Data Optical Ribbons (4 CPO ASICs -> Fiber Shuffle -> 144× Front MPO banks)
-  for (let bank = 0; bank < 6; bank++) {
-    const mpoX = -1.68 + bank * 0.672;
-    const asic = ASIC_CENTERS[bank < 3 ? (bank % 2 === 0 ? 0 : 2) : (bank % 2 === 0 ? 1 : 3)];
-    const offset = ((bank % 3) - 1) * 0.38;
-
-    const dataCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(asic.x + offset, -0.42, asic.z + 0.54),
-      new THREE.Vector3(asic.x + offset, trayY + 0.08, asic.z + 0.72),
-      new THREE.Vector3((asic.x + mpoX) * 0.5, trayY + 0.11, 2.15),
-      new THREE.Vector3(mpoX, trayY + 0.08, 3.35),
-      new THREE.Vector3(mpoX, 0.22, CHASSIS_D / 2 - 0.15),
-    ]);
-    const dataTube = new THREE.Mesh(
-      new THREE.TubeGeometry(dataCurve, 32, 0.024, 6, false),
-      materials.fiberData
-    );
-    shuffleGroup.add(dataTube);
-  }
+  // NOTE: Stretchable PM & Data optical fiber bundles are built by cableRoutes.ts
+  // so they stay anchored to ELS / COUPE / MPO during explode and share the exact
+  // mathematical curve with SignalTracer pulses.
 
   const shuffleAnchor = new THREE.Object3D();
   shuffleAnchor.position.set(-0.55, trayY + 0.18, 2.22);
@@ -181,7 +157,7 @@ export function buildOptics(materials: MaterialLibrary): OpticsBuildOut {
   explodables.push({
     object: shuffleGroup,
     basePos: shuffleGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, 0.85, 0.35),
+    explodeDelta: new THREE.Vector3(...OPTICS_EXPLODE.shuffleTray),
   });
 
   return {

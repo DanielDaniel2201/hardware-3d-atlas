@@ -1,5 +1,20 @@
 import * as THREE from 'three';
-import type { FlowCategory, FlowRoute } from './types';
+import type { FlowCategory, FlowControlPoint, FlowRoute } from './types';
+
+export function buildExplodedCurve(
+  points: FlowControlPoint[],
+  explodeFactor: number
+): THREE.CatmullRomCurve3 {
+  const pts = points.map((p) => {
+    const ex = p.explode ?? [0, 0, 0];
+    return new THREE.Vector3(
+      p.pos[0] + ex[0] * explodeFactor,
+      p.pos[1] + ex[1] * explodeFactor,
+      p.pos[2] + ex[2] * explodeFactor
+    );
+  });
+  return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.25);
+}
 
 interface ActiveRouteVisual {
   route: FlowRoute;
@@ -40,13 +55,15 @@ export class SignalTracer {
       const routeGroup = new THREE.Group();
       const curve = this.buildCurve(route, 0);
       const radius = route.radius ?? 0.018;
+      const segs = route.tubularSegments ?? 36;
+      const baseColorHex = route.colorOverride ?? category.color;
 
-      const tubeGeo = new THREE.TubeGeometry(curve, 36, radius, 8, false);
-      const color = new THREE.Color(category.color);
+      const tubeGeo = new THREE.TubeGeometry(curve, segs, radius, 6, false);
+      const color = new THREE.Color(baseColorHex);
       const tubeMat = new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: 0.36,
+        opacity: route.tubeOpacity ?? 0.36,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       });
@@ -60,15 +77,15 @@ export class SignalTracer {
       for (let i = 0; i < pulseCount; i++) {
         const pulseMat = new THREE.MeshBasicMaterial({
           color: route.gradientEnd && category.secondaryColor
-            ? new THREE.Color(category.color)
-            : new THREE.Color(category.color).lerp(new THREE.Color(0xffffff), 0.35),
+            ? new THREE.Color(baseColorHex)
+            : new THREE.Color(baseColorHex).lerp(new THREE.Color(0xffffff), 0.35),
           transparent: true,
-          opacity: 0.95,
+          opacity: 0.96,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
         });
         const mesh = new THREE.Mesh(this.pulseGeo, pulseMat);
-        const s = radius * 2.15;
+        const s = route.pulseRadius ?? radius * 2.15;
         mesh.scale.set(s, s, s);
         mesh.renderOrder = 11;
         routeGroup.add(mesh);
@@ -91,15 +108,7 @@ export class SignalTracer {
   }
 
   private buildCurve(route: FlowRoute, explodeFactor: number): THREE.CatmullRomCurve3 {
-    const pts = route.points.map((p) => {
-      const ex = p.explode ?? [0, 0, 0];
-      return new THREE.Vector3(
-        p.pos[0] + ex[0] * explodeFactor,
-        p.pos[1] + ex[1] * explodeFactor,
-        p.pos[2] + ex[2] * explodeFactor
-      );
-    });
-    return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.25);
+    return buildExplodedCurve(route.points, explodeFactor);
   }
 
   setManualFlows(flowIds: Set<string>): void {
@@ -151,18 +160,19 @@ export class SignalTracer {
       if (!v.group.visible) continue;
 
       // Rebuild tube geometry smoothly when explode changes
-      if (Math.abs(v.lastExplode - this.currentExplode) > 0.002) {
+      if (Math.abs(v.lastExplode - this.currentExplode) > 0.0004) {
         v.curve = this.buildCurve(v.route, this.currentExplode);
         const radius = v.route.radius ?? 0.018;
-        const newGeo = new THREE.TubeGeometry(v.curve, 36, radius, 8, false);
+        const segs = v.route.tubularSegments ?? 36;
+        const newGeo = new THREE.TubeGeometry(v.curve, segs, radius, 6, false);
         v.tubeMesh.geometry.dispose();
         v.tubeMesh.geometry = newGeo;
         v.lastExplode = this.currentExplode;
       }
 
       const speed = v.category.speed;
-      startCol.set(v.category.color);
-      endCol.set(v.category.secondaryColor ?? v.category.color);
+      startCol.set(v.route.colorOverride ?? v.category.color);
+      endCol.set(v.category.secondaryColor ?? v.route.colorOverride ?? v.category.color);
 
       for (const p of v.pulses) {
         const t = (elapsed * speed + p.phase) % 1;

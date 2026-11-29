@@ -9,152 +9,191 @@ import {
   Q3450_TOUR_STEPS,
 } from './metadata';
 import { buildChassis, CHASSIS_D } from './buildChassis';
-import { ASIC_CENTERS, buildMainboard, PCB_TOP_Y } from './buildMainboard';
+import {
+  ASIC_CENTERS,
+  buildMainboard,
+  getAsicExplodeDelta,
+  getCoupeWorldExplodeDelta,
+  MAINBOARD_EXPLODE,
+  PCB_TOP_Y,
+} from './buildMainboard';
 import { buildOptics } from './buildOptics';
-import { buildCoolingAndPower } from './buildCoolingPower';
+import { buildCoolingAndPower, COOLING_POWER_EXPLODE } from './buildCoolingPower';
+import {
+  buildDynamicCables,
+  createCoolingReturnRoutes,
+  createCoolingSupplyRoutes,
+  createDataFiberRoutes,
+  createElsToShuffleRoutes,
+  createShuffleToCoupeLaserRoutes,
+  type SharedCableRoute,
+} from './cableRoutes';
 
-function buildFlowRoutes(): FlowRoute[] {
+function buildFlowRoutes(
+  elsPmRoutes: SharedCableRoute[],
+  coupePmRoutes: SharedCableRoute[],
+  dataRoutes: SharedCableRoute[],
+  supplyRoutes: SharedCableRoute[],
+  returnRoutes: SharedCableRoute[]
+): FlowRoute[] {
   const routes: FlowRoute[] = [];
-  const dieY = PCB_TOP_Y + 0.14;
-  const shuffleY = 0.3;
+  const dieY = PCB_TOP_Y + 0.115; // Exact Quantum-3 ASIC die top surface
+  const coupeEicY = PCB_TOP_Y + 0.095; // Exact COUPE EIC level
 
   // 1. 200G PAM4 Ultra-short SerDes traces (Quantum-3 Die -> Surrounding COUPE Engines)
   ASIC_CENTERS.forEach((c, idx) => {
+    const asicEx = getAsicExplodeDelta(c);
     for (const dz of [-0.56, 0.56]) {
-      for (const dx of [-0.42, 0, 0.42]) {
+      const coupeEx = getCoupeWorldExplodeDelta(c, dz > 0);
+      const midEx: [number, number, number] = [
+        (asicEx[0] + coupeEx[0]) * 0.5,
+        (asicEx[1] + coupeEx[1]) * 0.5,
+        (asicEx[2] + coupeEx[2]) * 0.5,
+      ];
+      for (const dx of [-0.44, 0, 0.44]) {
         routes.push({
           id: `serdes-${idx}-${dz}-${dx}`,
           flowId: 'serdes',
-          radius: 0.014,
+          radius: 0.013,
+          pulseRadius: 0.032,
           pulseCount: 2,
+          tubularSegments: 20,
           partIds: ['quantum3-asic', 'coupe-engine'],
           points: [
-            { pos: [c.x + dx * 0.45, dieY, c.z + Math.sign(dz) * 0.28] },
-            { pos: [c.x + dx * 0.78, dieY - 0.01, c.z + Math.sign(dz) * 0.42] },
-            { pos: [c.x + dx, dieY - 0.02, c.z + dz] },
+            { pos: [c.x + dx * 0.55, dieY, c.z + Math.sign(dz) * 0.31], explode: asicEx },
+            { pos: [c.x + dx * 0.82, (dieY + coupeEicY) * 0.5, c.z + Math.sign(dz) * 0.43], explode: midEx },
+            { pos: [c.x + dx, coupeEicY, c.z + dz], explode: coupeEx },
           ],
         });
       }
     }
   });
 
-  // 2. External Light Source (18× ELS) Continuous-Wave 1310nm Laser Supply
-  const elsExplode: [number, number, number] = [0, -0.06, 1.48];
-  const shuffleExplode: [number, number, number] = [0, 0.85, 0.35];
-
-  for (let i = 0; i < 6; i++) {
-    const startX = -1.55 + i * 0.62;
-    const target = ASIC_CENTERS[i % 4];
-    const sideOff = i % 2 === 0 ? -0.35 : 0.35;
-
+  // 2A. All 18 × ELS Modules -> Fiber Shuffle Box (CW 1310nm Laser Trunks)
+  for (const cable of elsPmRoutes) {
     routes.push({
-      id: `laser-cw-${i}`,
+      id: `laser-cw-${cable.id}`,
       flowId: 'laser-cw',
-      radius: 0.022,
-      pulseCount: 4,
+      radius: cable.physicalRadius + 0.004,
+      pulseRadius: 0.024,
+      tubeOpacity: 0.16,
+      pulseCount: 2,
+      tubularSegments: cable.tubularSegments,
       partIds: ['els-modules', 'fiber-shuffle', 'coupe-engine'],
-      points: [
-        { pos: [startX, -0.45, CHASSIS_D / 2 - 0.1], explode: elsExplode },
-        { pos: [startX, -0.32, 3.15], explode: [0, 0.1, 0.55] },
-        { pos: [startX * 0.85, shuffleY, 2.25], explode: shuffleExplode },
-        { pos: [target.x + sideOff, shuffleY - 0.04, target.z + 0.65], explode: [0, 0.35, 0.12] },
-        { pos: [target.x + sideOff, dieY, target.z + 0.56] },
-      ],
+      points: cable.points,
     });
   }
 
-  // 3. Modulated 800G XDR Silicon Photonics Data Light (COUPE -> Fiber Shuffle -> 144× Front MPO)
-  const mpoExplode: [number, number, number] = [0, 0.15, 0.65];
-
-  for (let bank = 0; bank < 6; bank++) {
-    const mpoX = -1.68 + bank * 0.672;
-    const asic = ASIC_CENTERS[bank < 3 ? (bank % 2 === 0 ? 0 : 2) : (bank % 2 === 0 ? 1 : 3)];
-    const off = ((bank % 3) - 1) * 0.36;
-
+  // 2B. Fiber Shuffle Box -> All 24 × COUPE Engines (Dedicated CW Laser Drops)
+  for (const cable of coupePmRoutes) {
     routes.push({
-      id: `optics-data-${bank}`,
+      id: `laser-cw-${cable.id}`,
+      flowId: 'laser-cw',
+      radius: cable.physicalRadius + 0.004,
+      pulseRadius: 0.022,
+      tubeOpacity: 0.16,
+      pulseCount: 2,
+      tubularSegments: cable.tubularSegments,
+      partIds: ['els-modules', 'fiber-shuffle', 'coupe-engine'],
+      points: cable.points,
+    });
+  }
+
+  // 3. Modulated 800G XDR Silicon Photonics Data Light (All 24 COUPE -> Shuffle -> 144× Front MPO)
+  for (const cable of dataRoutes) {
+    routes.push({
+      id: `optics-data-${cable.id}`,
       flowId: 'optics-data',
-      radius: 0.026,
-      pulseCount: 5,
+      radius: cable.physicalRadius + 0.004,
+      pulseRadius: 0.025,
+      tubeOpacity: 0.16,
+      pulseCount: 3,
+      tubularSegments: cable.tubularSegments,
       partIds: ['coupe-engine', 'fiber-shuffle', 'mpo-front-panel'],
-      points: [
-        { pos: [asic.x + off, dieY, asic.z + 0.56] },
-        { pos: [asic.x + off, shuffleY + 0.03, asic.z + 0.85], explode: [0, 0.45, 0.15] },
-        { pos: [(asic.x + mpoX) * 0.5, shuffleY + 0.07, 2.2], explode: shuffleExplode },
-        { pos: [mpoX, shuffleY + 0.04, 3.45], explode: [0, 0.45, 0.45] },
-        { pos: [mpoX, 0.24, CHASSIS_D / 2 + 0.04], explode: mpoExplode },
-      ],
+      points: cable.points,
     });
   }
 
-  // 4. Dual Parallel Liquid-Cooling Loops (Blue Supply -> Cold Plates -> Warm Coral Return)
-  const coolExplode: [number, number, number] = [0, 1.48, 0];
-  const udqExplode: [number, number, number] = [0, 0.25, -0.68];
-  const cpY = PCB_TOP_Y + 0.33;
-
-  for (const side of [-1, 1]) {
-    const outerX = side * 1.78;
-    const innerX = side * 1.42;
-    const asicX = side * 0.96;
-
+  // 4. Dual Parallel Liquid-Cooling Loops
+  //    100% shared curves with physical blue supply & warm coral return hoses!
+  for (const cable of supplyRoutes) {
     routes.push({
-      id: `cooling-loop-${side > 0 ? 'R' : 'L'}`,
+      id: `flow-${cable.id}`,
       flowId: 'cooling',
-      radius: 0.036,
-      pulseCount: 7,
-      gradientEnd: true,
+      radius: cable.physicalRadius + 0.007,
+      pulseRadius: cable.physicalRadius * 1.65,
+      tubeOpacity: 0.22,
+      pulseCount: 5,
+      tubularSegments: cable.tubularSegments,
+      colorOverride: '#38bdf8',
       partIds: ['rear-udq4', 'liquid-coldplates', 'quantum3-asic', 'coupe-engine'],
-      points: [
-        { pos: [outerX, -0.08, -CHASSIS_D / 2 - 0.25], explode: udqExplode },
-        { pos: [outerX, cpY, -3.35], explode: coolExplode },
-        { pos: [asicX + side * 0.35, cpY, -1.65], explode: coolExplode },
-        { pos: [asicX + side * 0.35, cpY, 0.55], explode: coolExplode },
-        { pos: [asicX - side * 0.35, cpY, 0.55], explode: coolExplode },
-        { pos: [asicX - side * 0.35, cpY, -1.65], explode: coolExplode },
-        { pos: [innerX, cpY, -3.35], explode: coolExplode },
-        { pos: [innerX, -0.08, -CHASSIS_D / 2 - 0.25], explode: udqExplode },
-      ],
+      points: cable.points,
+    });
+  }
+
+  for (const cable of returnRoutes) {
+    routes.push({
+      id: `flow-${cable.id}`,
+      flowId: 'cooling',
+      radius: cable.physicalRadius + 0.007,
+      pulseRadius: cable.physicalRadius * 1.65,
+      tubeOpacity: 0.22,
+      pulseCount: 5,
+      tubularSegments: cable.tubularSegments,
+      colorOverride: '#f43f5e',
+      partIds: ['rear-udq4', 'liquid-coldplates', 'quantum3-asic', 'coupe-engine'],
+      points: cable.points,
     });
   }
 
   // 5. 48V DC Blind-Mate Busbar Power -> Multi-Phase VRM -> 4× Quantum-3 ASICs
-  const busExplode: [number, number, number] = [0, -0.22, -0.72];
+  const busExplode = COOLING_POWER_EXPLODE.powerBusbar;
 
   for (const side of [-1, 1]) {
     const bx = side * 0.68;
-    const vrmX = side * 1.85;
+    const vrmX = side * 1.88;
     const asicX = side * 0.96;
+    const vrmEx = side < 0 ? MAINBOARD_EXPLODE.vrmLeft : MAINBOARD_EXPLODE.vrmRight;
+    const rearAsic = ASIC_CENTERS[side < 0 ? 2 : 3];
+    const frontAsic = ASIC_CENTERS[side < 0 ? 0 : 1];
 
     routes.push({
       id: `power-rail-${side > 0 ? 'R' : 'L'}`,
       flowId: 'power',
-      radius: 0.028,
+      radius: 0.024,
+      pulseRadius: 0.056,
       pulseCount: 5,
       partIds: ['power-busbar', 'quantum3-asic', 'els-modules', 'mgmt-board'],
       points: [
-        { pos: [bx, -0.34, -CHASSIS_D / 2 - 0.22], explode: busExplode },
-        { pos: [bx, PCB_TOP_Y + 0.08, -3.25] },
-        { pos: [vrmX, PCB_TOP_Y + 0.09, -2.35] },
-        { pos: [asicX, PCB_TOP_Y + 0.09, -1.55] },
-        { pos: [asicX, PCB_TOP_Y + 0.09, 0.55] },
+        { pos: [bx, -0.34, -CHASSIS_D / 2 - 0.18], explode: busExplode },
+        { pos: [bx, PCB_TOP_Y + 0.08, -3.28], explode: busExplode },
+        { pos: [bx, PCB_TOP_Y + 0.06, -3.15] },
+        { pos: [vrmX, PCB_TOP_Y + 0.09, -2.35], explode: vrmEx },
+        { pos: [asicX, PCB_TOP_Y + 0.09, -1.55], explode: getAsicExplodeDelta(rearAsic) },
+        { pos: [asicX, PCB_TOP_Y + 0.09, 0.55], explode: getAsicExplodeDelta(frontAsic) },
       ],
     });
   }
 
   // 6. NVOS / BMC Telemetry & Closed-Loop MRM Thermal Tuning
-  const mgmtExplode: [number, number, number] = [0, 0.55, -0.45];
+  const mgmtExplode = MAINBOARD_EXPLODE.mgmtBoard;
 
   ASIC_CENTERS.forEach((c, i) => {
+    const asicEx = getAsicExplodeDelta(c);
     routes.push({
       id: `mgmt-link-${i}`,
       flowId: 'mgmt',
-      radius: 0.017,
+      radius: 0.016,
+      pulseRadius: 0.038,
       pulseCount: 3,
       partIds: ['mgmt-board', 'quantum3-asic', 'coupe-engine', 'els-modules'],
       points: [
-        { pos: [0, PCB_TOP_Y + 0.24, -3.12], explode: mgmtExplode },
-        { pos: [c.x * 0.45, PCB_TOP_Y + 0.16, -2.45] },
-        { pos: [c.x, PCB_TOP_Y + 0.14, c.z] },
+        { pos: [c.x * 0.35, PCB_TOP_Y + 0.19, -2.68], explode: mgmtExplode },
+        {
+          pos: [c.x * 0.55, PCB_TOP_Y + 0.16, -2.25],
+          explode: [asicEx[0] * 0.35, 0.95, -0.75],
+        },
+        { pos: [c.x, dieY, c.z], explode: asicEx },
       ],
     });
   });
@@ -186,12 +225,29 @@ export const NVIDIA_QUANTUM_X_Q3450: DeviceDefinition = {
     const optics = buildOptics(materials);
     const coolPower = buildCoolingAndPower(materials);
 
+    // Shared stretchable cable & coolant pipe routes (Single Source of Truth for meshes + pulses)
+    const elsPmRoutes = createElsToShuffleRoutes();
+    const coupePmRoutes = createShuffleToCoupeLaserRoutes();
+    const dataRoutes = createDataFiberRoutes();
+    const supplyRoutes = createCoolingSupplyRoutes();
+    const returnRoutes = createCoolingReturnRoutes();
+    const dynamicCables = buildDynamicCables(
+      materials,
+      elsPmRoutes,
+      coupePmRoutes,
+      dataRoutes,
+      supplyRoutes,
+      returnRoutes
+    );
+
     root.add(chassis.chassisGroup);
     root.add(chassis.topLidGroup);
     root.add(mainboard.mainboardGroup);
     root.add(optics.elsGroup);
     root.add(optics.shuffleGroup);
+    root.add(dynamicCables.fiberCablesGroup);
     root.add(coolPower.coolingGroup);
+    root.add(dynamicCables.coolingPipesGroup);
     root.add(coolPower.rearUdqGroup);
     root.add(coolPower.powerBusbarGroup);
 
@@ -210,8 +266,8 @@ export const NVIDIA_QUANTUM_X_Q3450: DeviceDefinition = {
 
     const layers = new Map<string, THREE.Object3D[]>([
       ['top-lid', [chassis.topLidGroup]],
-      ['cooling', [coolPower.coolingGroup]],
-      ['fiber-shuffle', [optics.shuffleGroup]],
+      ['cooling', [coolPower.coolingGroup, dynamicCables.coolingPipesGroup]],
+      ['fiber-shuffle', [optics.shuffleGroup, dynamicCables.fiberCablesGroup]],
     ]);
 
     const explodables = [
@@ -237,8 +293,16 @@ export const NVIDIA_QUANTUM_X_Q3450: DeviceDefinition = {
       layers,
       xrayTargets: chassis.xrayTargets,
       explodables,
-      flowRoutes: buildFlowRoutes(),
-      updateDynamic: (elapsed: number) => {
+      flowRoutes: buildFlowRoutes(
+        elsPmRoutes,
+        coupePmRoutes,
+        dataRoutes,
+        supplyRoutes,
+        returnRoutes
+      ),
+      updateDynamic: (elapsed: number, explodeFactor: number) => {
+        // Stretch all physical fibers & liquid hoses seamlessly with explodeFactor
+        dynamicCables.update(explodeFactor);
         // Subtle living heartbeat glow on MRM optical indicator & status LEDs
         materials.ledCyan.emissiveIntensity = 1.45 + Math.sin(elapsed * 3.2) * 0.45;
         materials.ledGreen.emissiveIntensity = 1.65 + Math.sin(elapsed * 2.1) * 0.35;

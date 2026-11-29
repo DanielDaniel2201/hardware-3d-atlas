@@ -17,6 +17,17 @@ export const CHASSIS_W = 4.38;
 export const CHASSIS_H = 1.75;
 export const CHASSIS_D = 8.4;
 
+export const CHASSIS_EXPLODE = {
+  bottomPan: [0, -1.15, 0] as [number, number, number],
+  leftWall: [-2.45, 0.15, 0] as [number, number, number],
+  rightWall: [2.45, 0.15, 0] as [number, number, number],
+  rearBulkhead: [0, 0.25, -1.55] as [number, number, number],
+  frontBezel: [0, 1.55, 1.95] as [number, number, number],
+  frontDivider: [0, 0.18, 1.75] as [number, number, number],
+  mpoPanel: [0, 0.68, 2.55] as [number, number, number],
+  topLid: [0, 4.55, 0] as [number, number, number],
+};
+
 function tagPart(obj: THREE.Object3D, partId: string): void {
   obj.traverse((child) => {
     child.userData.partId = partId;
@@ -57,58 +68,89 @@ export function buildChassis(materials: MaterialLibrary): ChassisBuildOut {
   explodables.push({
     object: bottomPan,
     basePos: bottomPan.position.clone(),
-    explodeDelta: new THREE.Vector3(0, -0.55, 0),
+    explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.bottomPan),
   });
 
-  // Side Walls + Rack Ears + Structural Rails
-  const frameGroup = new THREE.Group();
+  // Left & Right Side Walls + Rack Ears + Structural Rails (explode outward horizontally!)
+  const leftWallGroup = new THREE.Group();
+  leftWallGroup.name = 'ChassisLeftWall';
+  const rightWallGroup = new THREE.Group();
+  rightWallGroup.name = 'ChassisRightWall';
 
   const sideWallGeo = new THREE.BoxGeometry(wallThick, CHASSIS_H - 0.12, CHASSIS_D);
   const leftWall = new THREE.Mesh(sideWallGeo, materials.chassisDark);
   leftWall.position.set(-CHASSIS_W / 2 + wallThick / 2, 0, 0);
-  frameGroup.add(leftWall);
+  leftWallGroup.add(leftWall);
   xrayTargets.push(leftWall);
 
   const rightWall = new THREE.Mesh(sideWallGeo, materials.chassisDark);
   rightWall.position.set(CHASSIS_W / 2 - wallThick / 2, 0, 0);
-  frameGroup.add(rightWall);
+  rightWallGroup.add(rightWall);
   xrayTargets.push(rightWall);
 
   // Metallic side guide rails
   const railGeo = new THREE.BoxGeometry(0.03, 0.14, CHASSIS_D - 0.6);
-  for (const sx of [-CHASSIS_W / 2 - 0.015, CHASSIS_W / 2 + 0.015]) {
-    const rail = new THREE.Mesh(railGeo, materials.chassisSilver);
-    rail.position.set(sx, -0.12, 0);
-    frameGroup.add(rail);
-  }
+  const leftRail = new THREE.Mesh(railGeo, materials.chassisSilver);
+  leftRail.position.set(-CHASSIS_W / 2 - 0.015, -0.12, 0);
+  leftWallGroup.add(leftRail);
+
+  const rightRail = new THREE.Mesh(railGeo, materials.chassisSilver);
+  rightRail.position.set(CHASSIS_W / 2 + 0.015, -0.12, 0);
+  rightWallGroup.add(rightRail);
 
   // Front 19-inch Rack-Mount Ears with NVIDIA Green Accent Handles
   const earGeo = new THREE.BoxGeometry(0.26, CHASSIS_H, 0.12);
   const handleGeo = new THREE.BoxGeometry(0.06, CHASSIS_H - 0.42, 0.24);
   for (const side of [-1, 1]) {
+    const targetWallGroup = side < 0 ? leftWallGroup : rightWallGroup;
     const ear = new THREE.Mesh(earGeo, materials.chassisSilver);
     ear.position.set(side * (CHASSIS_W / 2 + 0.12), 0, CHASSIS_D / 2 - 0.08);
-    frameGroup.add(ear);
+    targetWallGroup.add(ear);
 
     const handle = new THREE.Mesh(handleGeo, materials.chassisDark);
     handle.position.set(side * (CHASSIS_W / 2 + 0.18), 0, CHASSIS_D / 2 + 0.1);
-    frameGroup.add(handle);
+    targetWallGroup.add(handle);
 
     const accent = new THREE.Mesh(
       new THREE.BoxGeometry(0.035, CHASSIS_H - 0.46, 0.04),
       materials.nvidiaGreen
     );
     accent.position.set(side * (CHASSIS_W / 2 + 0.18), 0, CHASSIS_D / 2 + 0.22);
-    frameGroup.add(accent);
+    targetWallGroup.add(accent);
   }
 
-  // Rear Bulkhead Plate (with cutouts framed around UDQ4 & Busbars)
+  // Anchor for chassis callout (rides with left wall during explode)
+  const chassisAnchor = new THREE.Object3D();
+  chassisAnchor.position.set(-CHASSIS_W / 2, 0.35, 1.8);
+  leftWallGroup.add(chassisAnchor);
+
+  tagPart(leftWallGroup, 'chassis-4u');
+  tagPart(rightWallGroup, 'chassis-4u');
+  chassisGroup.add(leftWallGroup);
+  chassisGroup.add(rightWallGroup);
+  explodables.push(
+    {
+      object: leftWallGroup,
+      basePos: leftWallGroup.position.clone(),
+      explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.leftWall),
+    },
+    {
+      object: rightWallGroup,
+      basePos: rightWallGroup.position.clone(),
+      explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.rightWall),
+    }
+  );
+
+  // Rear Bulkhead Plate (explodes rearward)
+  const rearBulkheadGroup = new THREE.Group();
+  rearBulkheadGroup.name = 'ChassisRearBulkhead';
+
   const rearTopBar = new THREE.Mesh(
     new THREE.BoxGeometry(CHASSIS_W - 0.16, 0.48, 0.09),
     materials.chassisDark
   );
   rearTopBar.position.set(0, topY - 0.28, -CHASSIS_D / 2 + 0.045);
-  frameGroup.add(rearTopBar);
+  rearBulkheadGroup.add(rearTopBar);
   xrayTargets.push(rearTopBar);
 
   const rearLowerLeft = new THREE.Mesh(
@@ -116,12 +158,12 @@ export function buildChassis(materials: MaterialLibrary): ChassisBuildOut {
     materials.chassisDark
   );
   rearLowerLeft.position.set(-CHASSIS_W / 2 + 0.2, -0.22, -CHASSIS_D / 2 + 0.045);
-  frameGroup.add(rearLowerLeft);
+  rearBulkheadGroup.add(rearLowerLeft);
   xrayTargets.push(rearLowerLeft);
 
   const rearLowerRight = rearLowerLeft.clone();
   rearLowerRight.position.x = CHASSIS_W / 2 - 0.2;
-  frameGroup.add(rearLowerRight);
+  rearBulkheadGroup.add(rearLowerRight);
   xrayTargets.push(rearLowerRight);
 
   const rearLowerBase = new THREE.Mesh(
@@ -129,47 +171,67 @@ export function buildChassis(materials: MaterialLibrary): ChassisBuildOut {
     materials.chassisDark
   );
   rearLowerBase.position.set(0, bottomY + 0.18, -CHASSIS_D / 2 + 0.045);
-  frameGroup.add(rearLowerBase);
+  rearBulkheadGroup.add(rearLowerBase);
   xrayTargets.push(rearLowerBase);
 
-  // Front Top Branding Bezel Bar
+  tagPart(rearBulkheadGroup, 'chassis-4u');
+  chassisGroup.add(rearBulkheadGroup);
+  explodables.push({
+    object: rearBulkheadGroup,
+    basePos: rearBulkheadGroup.position.clone(),
+    explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.rearBulkhead),
+  });
+
+  // Front Top Branding Bezel Bar (explodes forward & upward)
+  const frontBezelGroup = new THREE.Group();
+  frontBezelGroup.name = 'ChassisFrontBezel';
+
   const bezelHeader = new THREE.Mesh(
     new THREE.BoxGeometry(CHASSIS_W - 0.12, 0.34, 0.12),
     materials.chassisDark
   );
   bezelHeader.position.set(0, topY - 0.2, CHASSIS_D / 2 - 0.06);
-  frameGroup.add(bezelHeader);
+  frontBezelGroup.add(bezelHeader);
 
   const nameplate = new THREE.Mesh(
     new THREE.PlaneGeometry(3.2, 0.3),
     materials.bezelPlate
   );
   nameplate.position.set(-0.42, topY - 0.2, CHASSIS_D / 2 + 0.004);
-  frameGroup.add(nameplate);
+  frontBezelGroup.add(nameplate);
 
   // Front Status LEDs (System, NVOS, UFM, Liquid)
   const ledMats = [materials.ledGreen, materials.ledGreen, materials.ledCyan, materials.ledAmber];
   for (let i = 0; i < 4; i++) {
     const led = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.045, 0.02), ledMats[i]);
     led.position.set(1.48 + i * 0.15, topY - 0.2, CHASSIS_D / 2 + 0.01);
-    frameGroup.add(led);
+    frontBezelGroup.add(led);
   }
 
+  tagPart(frontBezelGroup, 'chassis-4u');
+  chassisGroup.add(frontBezelGroup);
+  explodables.push({
+    object: frontBezelGroup,
+    basePos: frontBezelGroup.position.clone(),
+    explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.frontBezel),
+  });
+
   // Front middle horizontal divider separating MPO Matrix (top) from 18× ELS Row (bottom)
+  const frontDividerGroup = new THREE.Group();
   const frontDivider = new THREE.Mesh(
     new THREE.BoxGeometry(CHASSIS_W - 0.14, 0.07, 0.16),
     materials.chassisSilver
   );
   frontDivider.position.set(0, -0.18, CHASSIS_D / 2 - 0.08);
-  frameGroup.add(frontDivider);
+  frontDividerGroup.add(frontDivider);
 
-  // Anchor for chassis callout
-  const chassisAnchor = new THREE.Object3D();
-  chassisAnchor.position.set(-CHASSIS_W / 2, 0.35, 1.8);
-  frameGroup.add(chassisAnchor);
-
-  tagPart(frameGroup, 'chassis-4u');
-  chassisGroup.add(frameGroup);
+  tagPart(frontDividerGroup, 'chassis-4u');
+  chassisGroup.add(frontDividerGroup);
+  explodables.push({
+    object: frontDividerGroup,
+    basePos: frontDividerGroup.position.clone(),
+    explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.frontDivider),
+  });
 
   // Front Panel 144 × 800G MPO Optical Ports Matrix (6 cols × 24 ports = 144 exact ports!)
   const mpoGroup = new THREE.Group();
@@ -226,7 +288,7 @@ export function buildChassis(materials: MaterialLibrary): ChassisBuildOut {
   explodables.push({
     object: mpoGroup,
     basePos: mpoGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, 0.15, 0.65),
+    explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.mpoPanel),
   });
 
   // Removable Top Lid (Layer: 'top-lid')
@@ -249,7 +311,7 @@ export function buildChassis(materials: MaterialLibrary): ChassisBuildOut {
   explodables.push({
     object: topLidGroup,
     basePos: topLidGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, 2.35, 0),
+    explodeDelta: new THREE.Vector3(...CHASSIS_EXPLODE.topLid),
   });
 
   return {

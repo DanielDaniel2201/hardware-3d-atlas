@@ -17,6 +17,31 @@ export const ASIC_CENTERS: AsicCenter[] = [
 
 export const PCB_TOP_Y = -0.62;
 
+export const MAINBOARD_EXPLODE = {
+  coupeFrontLocal: [0, 0.46, 0.42] as [number, number, number],
+  coupeRearLocal: [0, 0.46, -0.42] as [number, number, number],
+  vrmLeft: [-0.78, 0.52, 0] as [number, number, number],
+  vrmRight: [0.78, 0.52, 0] as [number, number, number],
+  mgmtBoard: [0, 1.65, -1.65] as [number, number, number],
+};
+
+export function getAsicExplodeDelta(center: AsicCenter): [number, number, number] {
+  return [
+    Math.sign(center.x) * 0.52,
+    0.72,
+    center.z > 0 ? 0.45 : -0.45,
+  ];
+}
+
+export function getCoupeWorldExplodeDelta(
+  center: AsicCenter,
+  isFrontEdge: boolean
+): [number, number, number] {
+  const base = getAsicExplodeDelta(center);
+  const local = isFrontEdge ? MAINBOARD_EXPLODE.coupeFrontLocal : MAINBOARD_EXPLODE.coupeRearLocal;
+  return [base[0] + local[0], base[1] + local[1], base[2] + local[2]];
+}
+
 export interface MainboardBuildOut {
   mainboardGroup: THREE.Group;
   explodables: ExplodableEntry[];
@@ -109,14 +134,15 @@ export function buildMainboard(materials: MaterialLibrary): MainboardBuildOut {
 
     // 6 × TSMC COUPE Silicon Photonics Optical Engines tightly co-packaged around ASIC
     // (3 along front +Z edge, 3 along rear -Z edge — millimeter-short 200G SerDes link!)
-    const coupeGroup = new THREE.Group();
-    const enginePositions: Array<{ x: number; z: number; rotY: number }> = [
-      { x: -0.44, z: 0.56, rotY: 0 },
-      { x: 0.0, z: 0.56, rotY: 0 },
-      { x: 0.44, z: 0.56, rotY: 0 },
-      { x: -0.44, z: -0.56, rotY: Math.PI },
-      { x: 0.0, z: -0.56, rotY: Math.PI },
-      { x: 0.44, z: -0.56, rotY: Math.PI },
+    const frontCoupeGroup = new THREE.Group();
+    const rearCoupeGroup = new THREE.Group();
+    const enginePositions: Array<{ x: number; z: number; rotY: number; isFront: boolean }> = [
+      { x: -0.44, z: 0.56, rotY: 0, isFront: true },
+      { x: 0.0, z: 0.56, rotY: 0, isFront: true },
+      { x: 0.44, z: 0.56, rotY: 0, isFront: true },
+      { x: -0.44, z: -0.56, rotY: Math.PI, isFront: false },
+      { x: 0.0, z: -0.56, rotY: Math.PI, isFront: false },
+      { x: 0.44, z: -0.56, rotY: Math.PI, isFront: false },
     ];
 
     for (const ep of enginePositions) {
@@ -164,39 +190,62 @@ export function buildMainboard(materials: MaterialLibrary): MainboardBuildOut {
       traceBridge.position.set(0, 0.006, -0.15);
       eng.add(traceBridge);
 
-      coupeGroup.add(eng);
+      (ep.isFront ? frontCoupeGroup : rearCoupeGroup).add(eng);
     }
 
-    tagPart(coupeGroup, 'coupe-engine');
-    pkgGroup.add(coupeGroup);
+    tagPart(frontCoupeGroup, 'coupe-engine');
+    tagPart(rearCoupeGroup, 'coupe-engine');
+    pkgGroup.add(frontCoupeGroup);
+    pkgGroup.add(rearCoupeGroup);
 
-    // Slight vertical float for COUPE engines on full explode? Keep anchored to substrate for realism
+    // Explode each ASIC package outward + upward, and separate COUPE optical engines further!
+    explodables.push(
+      {
+        object: pkgGroup,
+        basePos: pkgGroup.position.clone(),
+        explodeDelta: new THREE.Vector3(...getAsicExplodeDelta(center)),
+      },
+      {
+        object: frontCoupeGroup,
+        basePos: frontCoupeGroup.position.clone(),
+        explodeDelta: new THREE.Vector3(...MAINBOARD_EXPLODE.coupeFrontLocal),
+      },
+      {
+        object: rearCoupeGroup,
+        basePos: rearCoupeGroup.position.clone(),
+        explodeDelta: new THREE.Vector3(...MAINBOARD_EXPLODE.coupeRearLocal),
+      }
+    );
+
+    // Attach anchors directly inside exploding sub-groups so callout lines track motion accurately
     if (index === 1) {
-      asicAnchor.position.set(center.x, PCB_TOP_Y + 0.18, center.z);
-      coupeAnchor.position.set(center.x + 0.44, PCB_TOP_Y + 0.16, center.z + 0.56);
+      asicAnchor.position.set(0, 0.18, 0);
+      pkgGroup.add(asicAnchor);
+      coupeAnchor.position.set(0.44, 0.16, 0.56);
+      frontCoupeGroup.add(coupeAnchor);
     }
 
     mainboardGroup.add(pkgGroup);
   });
 
-  mainboardGroup.add(asicAnchor);
-  mainboardGroup.add(coupeAnchor);
-
   // Multi-Phase VRM Power Stages flanking the 4 ASICs (tagged as 'power-busbar')
-  const vrmGroup = new THREE.Group();
+  const vrmLeftGroup = new THREE.Group();
+  const vrmRightGroup = new THREE.Group();
+  const vrmCenterGroup = new THREE.Group();
   const chokeGeo = new THREE.BoxGeometry(0.11, 0.1, 0.11);
   const capCylGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.11, 12);
 
   for (const xPos of [-1.88, 1.88]) {
+    const bankGroup = xPos < 0 ? vrmLeftGroup : vrmRightGroup;
     for (let i = 0; i < 16; i++) {
       const zPos = -2.35 + i * 0.23;
       const choke = new THREE.Mesh(chokeGeo, materials.vrmBlock);
       choke.position.set(xPos, PCB_TOP_Y + 0.05, zPos);
-      vrmGroup.add(choke);
+      bankGroup.add(choke);
 
       const cap = new THREE.Mesh(capCylGeo, materials.capacitorSilver);
       cap.position.set(xPos + (xPos > 0 ? -0.12 : 0.12), PCB_TOP_Y + 0.055, zPos);
-      vrmGroup.add(cap);
+      bankGroup.add(cap);
     }
   }
 
@@ -204,10 +253,26 @@ export function buildMainboard(materials: MaterialLibrary): MainboardBuildOut {
   const innerBusGeo = new THREE.BoxGeometry(0.14, 0.045, 4.4);
   const centerBus = new THREE.Mesh(innerBusGeo, materials.copperBusbar);
   centerBus.position.set(0, PCB_TOP_Y + 0.025, -0.9);
-  vrmGroup.add(centerBus);
+  vrmCenterGroup.add(centerBus);
 
-  tagPart(vrmGroup, 'power-busbar');
-  mainboardGroup.add(vrmGroup);
+  tagPart(vrmLeftGroup, 'power-busbar');
+  tagPart(vrmRightGroup, 'power-busbar');
+  tagPart(vrmCenterGroup, 'power-busbar');
+  mainboardGroup.add(vrmLeftGroup);
+  mainboardGroup.add(vrmRightGroup);
+  mainboardGroup.add(vrmCenterGroup);
+  explodables.push(
+    {
+      object: vrmLeftGroup,
+      basePos: vrmLeftGroup.position.clone(),
+      explodeDelta: new THREE.Vector3(...MAINBOARD_EXPLODE.vrmLeft),
+    },
+    {
+      object: vrmRightGroup,
+      basePos: vrmRightGroup.position.clone(),
+      explodeDelta: new THREE.Vector3(...MAINBOARD_EXPLODE.vrmRight),
+    }
+  );
 
   // NVOS / BMC Management Control Sub-board (Rear-Center Mezzanine)
   const mgmtGroup = new THREE.Group();
@@ -283,7 +348,7 @@ export function buildMainboard(materials: MaterialLibrary): MainboardBuildOut {
   explodables.push({
     object: mgmtGroup,
     basePos: mgmtGroup.position.clone(),
-    explodeDelta: new THREE.Vector3(0, 0.55, -0.45),
+    explodeDelta: new THREE.Vector3(...MAINBOARD_EXPLODE.mgmtBoard),
   });
 
   return {

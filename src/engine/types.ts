@@ -47,7 +47,11 @@ export interface FlowRoute {
   flowId: string;
   points: FlowControlPoint[];
   radius?: number;
+  pulseRadius?: number;
   pulseCount?: number;
+  tubularSegments?: number;
+  tubeOpacity?: number;
+  colorOverride?: string;
   partIds: string[];
   gradientEnd?: boolean;
 }

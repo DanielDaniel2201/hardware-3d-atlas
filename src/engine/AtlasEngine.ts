@@ -48,6 +48,10 @@ export class AtlasEngine {
   private currentExplode = 0;
   private isXRay = false;
   private cameraTween: CameraTween | null = null;
+  private floorMesh: THREE.Mesh | null = null;
+  private floorGrid: THREE.GridHelper | null = null;
+  private readonly floorBaseY = -0.92;
+  private readonly gridBaseY = -0.912;
 
   private raycaster = new THREE.Raycaster();
   private pointerNDC = new THREE.Vector2();
@@ -80,7 +84,7 @@ export class AtlasEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x090c12);
-    this.scene.fog = new THREE.FogExp2(0x090c12, 0.022);
+    this.scene.fog = new THREE.FogExp2(0x090c12, 0.014);
 
     // Studio IBL environment via RoomEnvironment for realistic metallic reflections
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -89,14 +93,14 @@ export class AtlasEngine {
     this.scene.environmentIntensity = 0.72;
     pmrem.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 160);
     this.camera.position.set(7.5, 5.2, 8.8);
 
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.075;
     this.controls.minDistance = 2.2;
-    this.controls.maxDistance = 28;
+    this.controls.maxDistance = 42;
     this.controls.maxPolarAngle = Math.PI * 0.495;
 
     this.controls.addEventListener('start', () => {
@@ -124,15 +128,15 @@ export class AtlasEngine {
     this.scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(8, 12, 9);
+    keyLight.position.set(10, 15, 11);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 35;
-    keyLight.shadow.camera.left = -9;
-    keyLight.shadow.camera.right = 9;
-    keyLight.shadow.camera.top = 9;
-    keyLight.shadow.camera.bottom = -9;
+    keyLight.shadow.camera.far = 48;
+    keyLight.shadow.camera.left = -15;
+    keyLight.shadow.camera.right = 15;
+    keyLight.shadow.camera.top = 15;
+    keyLight.shadow.camera.bottom = -15;
     keyLight.shadow.bias = -0.0004;
     this.scene.add(keyLight);
 
@@ -146,7 +150,7 @@ export class AtlasEngine {
   }
 
   private setupStudioFloor(): void {
-    const floorGeo = new THREE.PlaneGeometry(60, 60);
+    const floorGeo = new THREE.PlaneGeometry(80, 80);
     const floorMat = new THREE.MeshStandardMaterial({
       color: 0x0b0f17,
       metalness: 0.25,
@@ -154,15 +158,17 @@ export class AtlasEngine {
     });
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.92;
+    floor.position.y = this.floorBaseY;
     floor.receiveShadow = true;
+    this.floorMesh = floor;
     this.scene.add(floor);
 
-    const grid = new THREE.GridHelper(32, 32, 0x263449, 0x151d2a);
-    grid.position.y = -0.912;
+    const grid = new THREE.GridHelper(44, 44, 0x263449, 0x151d2a);
+    grid.position.y = this.gridBaseY;
     const gridMat = grid.material as THREE.Material;
     gridMat.transparent = true;
     gridMat.opacity = 0.55;
+    this.floorGrid = grid;
     this.scene.add(grid);
   }
 
@@ -183,6 +189,8 @@ export class AtlasEngine {
     this.activeHighlightIds.clear();
     this.targetExplode = 0;
     this.currentExplode = 0;
+    if (this.floorMesh) this.floorMesh.position.y = this.floorBaseY;
+    if (this.floorGrid) this.floorGrid.position.y = this.gridBaseY;
     this.isXRay = false;
 
     const result = device.build(this.materials);
@@ -466,9 +474,10 @@ export class AtlasEngine {
       }
     }
 
-    // Smooth explode interpolation
-    if (Math.abs(this.targetExplode - this.currentExplode) > 0.0005) {
-      this.currentExplode += (this.targetExplode - this.currentExplode) * 0.12;
+    // Smooth explode interpolation (snaps cleanly to exact target at rest)
+    if (this.currentExplode !== this.targetExplode) {
+      const diff = this.targetExplode - this.currentExplode;
+      this.currentExplode = Math.abs(diff) < 0.0005 ? this.targetExplode : this.currentExplode + diff * 0.12;
       if (this.buildResult) {
         for (const item of this.buildResult.explodables) {
           item.object.position
@@ -476,6 +485,10 @@ export class AtlasEngine {
             .addScaledVector(item.explodeDelta, this.currentExplode);
         }
       }
+      // Smoothly lower studio floor so downward-exploding chassis bottom pan never clips
+      const floorDrop = 1.38 * this.currentExplode;
+      if (this.floorMesh) this.floorMesh.position.y = this.floorBaseY - floorDrop;
+      if (this.floorGrid) this.floorGrid.position.y = this.gridBaseY - floorDrop;
       this.tracer.setExplodeFactor(this.currentExplode);
     }
 
