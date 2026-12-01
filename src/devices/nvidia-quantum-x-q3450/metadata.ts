@@ -70,6 +70,11 @@ export const Q3450_PARTS: PartMetadata[] = [
     connectedFlows: ['serdes', 'cooling', 'power', 'mgmt'],
     accentColor: '#38bdf8',
     focusOffset: [2.8, 3.2, 2.4],
+    deepDive: {
+      targetId: 'switch-asic-architecture',
+      label: '独立查看组件：ASIC 交换芯片原理',
+      badge: '原理',
+    },
   },
   {
     id: 'coupe-engine',

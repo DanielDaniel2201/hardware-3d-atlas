@@ -12,7 +12,11 @@ export type PartCategory =
   | 'chassis'
   | 'management'
   | 'copper'
-  | 'fiber';
+  | 'fiber'
+  | 'pipeline'
+  | 'memory'
+  | 'fabric'
+  | 'package';
 
 export interface PartSpec {
   label: string;
@@ -22,6 +26,7 @@ export interface PartSpec {
 export interface PartDeepDive {
   targetId: string;
   label: string;
+  badge?: string;
 }
 
 export interface PartMetadata {
@@ -46,6 +51,7 @@ export interface FlowCategory {
   secondaryColor?: string;
   description: string;
   speed: number;
+  hiddenInManual?: boolean;
 }
 
 export interface FlowControlPoint {
@@ -109,11 +115,15 @@ export interface DeviceBuildResult {
   explodables: ExplodableEntry[];
   flowRoutes: FlowRoute[];
   updateDynamic?: (elapsed: number, explodeFactor: number) => void;
+  onTourStep?: (stepIndex: number | null) => void;
 }
 
 export interface DeviceDefinition {
   id: string;
   kind?: AtlasViewKind;
+  contextTag?: string;
+  autoStartTour?: boolean;
+  tourLabel?: string;
   name: string;
   subtitle: string;
   specPills: string[];

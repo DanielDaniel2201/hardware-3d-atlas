@@ -23,6 +23,7 @@ const dockExplorer = document.getElementById('dock-explorer') as HTMLDivElement;
 const dockTour = document.getElementById('dock-tour') as HTMLDivElement;
 
 const btnTourStart = document.getElementById('btn-tour-start') as HTMLButtonElement;
+const tourStartLabel = document.getElementById('tour-start-label') as HTMLSpanElement;
 const tourTotalPill = document.getElementById('tour-total-pill') as HTMLSpanElement;
 const sepAfterTour = document.getElementById('sep-after-tour') as HTMLDivElement;
 
@@ -46,6 +47,7 @@ const partsListEl = document.getElementById('parts-list') as HTMLDivElement;
 const btnResetView = document.getElementById('btn-reset-view') as HTMLButtonElement;
 
 // Guided Tour Stepper DOM
+const tourInlineTitle = document.getElementById('tour-inline-title') as HTMLSpanElement;
 const tourStepCounter = document.getElementById('tour-step-counter') as HTMLSpanElement;
 const btnTourPrev = document.getElementById('btn-tour-prev') as HTMLButtonElement;
 const btnTourNext = document.getElementById('btn-tour-next') as HTMLButtonElement;
@@ -187,7 +189,7 @@ function syncHeaderUI(): void {
     headerTitle.textContent = activeDevice.name;
     headerTitle.classList.remove('hidden');
     deviceSelect.classList.add('hidden');
-    headerContextTag.textContent = '组件对比';
+    headerContextTag.textContent = activeDevice.contextTag ?? '组件对比';
     headerContextTag.classList.remove('hidden');
     return;
   }
@@ -239,10 +241,11 @@ function syncLayerButtonsUI(): void {
 }
 
 function syncFlowButtonsUI(): void {
+  const visibleFlows = activeDevice.flows.filter((f) => !f.hiddenInManual);
   const anyActive = manualFlows.size > 0;
   btnFlowsMaster.classList.toggle('active', anyActive);
   btnToggleAllFlows.textContent =
-    manualFlows.size === activeDevice.flows.length ? '全部关闭' : '全部开启';
+    manualFlows.size === visibleFlows.length ? '全部关闭' : '全部开启';
 
   flowTogglesEl.querySelectorAll<HTMLButtonElement>('.flow-item').forEach((btn) => {
     const id = btn.dataset.flowId!;
@@ -297,6 +300,9 @@ function mountDevice(device: DeviceDefinition): void {
   engine.loadDevice(device);
 
   partsSectionTitle.textContent = device.partsSectionTitle ?? '核心子系统';
+  const tLabel = device.tourLabel ?? '架构导览';
+  tourStartLabel.textContent = tLabel;
+  tourInlineTitle.textContent = tLabel;
   tourTotalPill.textContent = `1/${device.tourSteps.length}`;
 
   // Reset explode
@@ -304,7 +310,8 @@ function mountDevice(device: DeviceDefinition): void {
 
   // Reset default active flows
   manualFlows.clear();
-  const initialFlows = device.defaultActiveFlows ?? device.flows.slice(0, 2).map((f) => f.id);
+  const visibleFlows = device.flows.filter((f) => !f.hiddenInManual);
+  const initialFlows = device.defaultActiveFlows ?? visibleFlows.slice(0, 2).map((f) => f.id);
   for (const fid of initialFlows) {
     manualFlows.add(fid);
   }
@@ -331,7 +338,7 @@ function mountDevice(device: DeviceDefinition): void {
 
   // Build granular flow toggles inside upward popover (concise, no verbose hint text)
   flowTogglesEl.innerHTML = '';
-  for (const flow of device.flows) {
+  for (const flow of visibleFlows) {
     const btn = document.createElement('button');
     btn.className = `flow-item ${manualFlows.has(flow.id) ? 'active' : ''}`;
     btn.dataset.flowId = flow.id;
@@ -371,7 +378,7 @@ function mountDevice(device: DeviceDefinition): void {
     btn.dataset.partId = part.id;
     const diveBadge =
       part.deepDive && (device.kind ?? 'device') === 'device'
-        ? `<span class="part-dive-tag">对比</span>`
+        ? `<span class="part-dive-tag">${part.deepDive.badge ?? '对比'}</span>`
         : '';
     btn.innerHTML = `
       <span class="part-row-main">
@@ -401,6 +408,11 @@ function mountDevice(device: DeviceDefinition): void {
 
   syncHeaderUI();
   syncDockVisibility();
+
+  // Auto-launch progressive step-by-step tour when configured (e.g., Switch ASIC lesson)
+  if (device.autoStartTour && device.tourSteps.length > 0) {
+    tour.start();
+  }
 }
 
 // ============================================================================
@@ -461,10 +473,11 @@ btnPartsMenu.addEventListener('click', (e) => {
 
 btnToggleAllFlows.addEventListener('click', () => {
   if (tour.isActive) tour.stop();
-  if (manualFlows.size === activeDevice.flows.length) {
+  const visibleFlows = activeDevice.flows.filter((f) => !f.hiddenInManual);
+  if (manualFlows.size === visibleFlows.length) {
     manualFlows.clear();
   } else {
-    activeDevice.flows.forEach((f) => manualFlows.add(f.id));
+    visibleFlows.forEach((f) => manualFlows.add(f.id));
     lastActiveFlows = new Set(manualFlows);
   }
   engine.tracer.setManualFlows(manualFlows);

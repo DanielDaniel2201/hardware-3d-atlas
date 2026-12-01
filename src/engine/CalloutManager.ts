@@ -187,7 +187,8 @@ export class CalloutManager {
     step: TourStep,
     index: number,
     total: number,
-    anchor: THREE.Object3D | null
+    anchor: THREE.Object3D | null,
+    tourLabel = '架构导览'
   ): void {
     this.activeAnchor = anchor;
     this.isVisible = true;
@@ -200,7 +201,7 @@ export class CalloutManager {
     this.cardEl.innerHTML = `
       <div class="callout-head">
         <div class="callout-title-wrap">
-          <span class="tour-card-badge">架构导览 · ${index + 1} / ${total}</span>
+          <span class="tour-card-badge">${tourLabel} · ${index + 1} / ${total}</span>
           <h4>${step.title}</h4>
         </div>
         <button class="callout-close-btn" title="退出导览 (Esc)" aria-label="退出导览">×</button>

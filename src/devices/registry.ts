@@ -1,6 +1,7 @@
 import type { AtlasViewKind, DeviceDefinition } from '../engine/types';
 import { NVIDIA_QUANTUM_X_Q3450 } from './nvidia-quantum-x-q3450';
 import { FIBER_INTERFACES_COMPONENT } from '../components/fiber-interfaces';
+import { SWITCH_ASIC_COMPONENT } from '../components/switch-asic';
 
 export const DEVICE_REGISTRY: DeviceDefinition[] = [
   NVIDIA_QUANTUM_X_Q3450,
@@ -8,6 +9,7 @@ export const DEVICE_REGISTRY: DeviceDefinition[] = [
 
 export const COMPONENT_REGISTRY: DeviceDefinition[] = [
   FIBER_INTERFACES_COMPONENT,
+  SWITCH_ASIC_COMPONENT,
 ];
 
 export const ALL_ENTRIES: DeviceDefinition[] = [

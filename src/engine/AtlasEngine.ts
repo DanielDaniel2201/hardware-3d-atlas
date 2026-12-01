@@ -448,16 +448,18 @@ export class AtlasEngine {
     this.pinnedPartId = null;
     this.tracer.setHoverPart(null);
     this.tracer.setPinnedPart(null);
+    this.buildResult?.onTourStep?.(index);
     this.setTourHighlights(step.highlightPartIds);
 
     const primaryPartId = step.highlightPartIds[0];
     const anchor = primaryPartId ? (this.buildResult?.partAnchors.get(primaryPartId) ?? null) : null;
-    this.callouts.showTourStep(step, index, total, anchor);
+    this.callouts.showTourStep(step, index, total, anchor, this.device?.tourLabel ?? '架构导览');
     this.callbacks.onPinPart?.(null);
   }
 
   clearTourDisplay(): void {
     this.isTourMode = false;
+    this.buildResult?.onTourStep?.(null);
     this.setTourHighlights([]);
     this.updateCalloutDisplay();
   }
