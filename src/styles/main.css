@@ -111,23 +111,22 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px 5px 7px;
-  margin-left: -4px;
+  padding: 4px 2px;
   border: none;
-  border-radius: var(--radius-pill);
-  background: var(--surface-hover);
-  color: var(--text-primary);
-  font-size: 12px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .back-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  transform: translateX(-1px);
+  background: transparent;
+  color: var(--text-primary);
 }
 
 .divider-v {
@@ -199,17 +198,6 @@ button {
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.callout-card::before {
-  content: '';
-  position: absolute;
-  top: 14px;
-  bottom: 14px;
-  left: 0;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent, var(--nvidia-green));
-}
-
 .callout-card.hidden {
   display: block !important;
   opacity: 0;
@@ -238,30 +226,6 @@ button {
   min-width: 0;
 }
 
-.callout-cat {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--accent, var(--nvidia-green));
-  margin-bottom: 3px;
-}
-
-.tour-card-badge {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: #0b1205;
-  background: var(--nvidia-green);
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  margin-bottom: 7px;
-}
-
 .callout-title-wrap h4 {
   font-size: 15px;
   font-weight: 700;
@@ -278,12 +242,9 @@ button {
 }
 
 .callout-hover-tip {
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--text-muted);
   white-space: nowrap;
-  padding: 3px 7px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
   flex-shrink: 0;
 }
 
@@ -316,76 +277,33 @@ button {
   margin-bottom: 12px;
 }
 
-.callout-specs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.callout-specs-table {
+  width: 100%;
+  border-collapse: collapse;
   margin-bottom: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
 }
 
-.callout-spec {
-  background: var(--surface-subtle);
-  border: 1px solid rgba(148, 163, 184, 0.1);
-  border-radius: 8px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.callout-specs-table tr {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }
 
-.spec-k {
-  font-size: 10px;
-  color: var(--text-muted);
+.callout-specs-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding: 5px 8px 5px 0;
+  white-space: nowrap;
 }
 
-.spec-v {
+.callout-specs-table td {
+  text-align: right;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.callout-flows {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.flow-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 500;
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--tag-color) 14%, transparent);
-  color: var(--text-primary);
-}
-
-.flow-tag .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tag-color);
-  display: inline-block;
-}
-
-.tour-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.tour-metric-chip {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  padding: 4px 9px;
-  border-radius: 7px;
-  background: var(--surface-subtle);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  color: #e2e8f0;
+  padding: 5px 0 5px 8px;
 }
 
 /* Drill-Down Button inside Unified Right Detail Card */

@@ -35,7 +35,7 @@ export const FIBER_COMPARE_FLOWS: FlowCategory[] = [
   },
   {
     id: 'mpo-parallel',
-    name: '8 芯并行高速光 (MPO-8 · 800G)',
+    name: '8 芯并行高速光 (MPO-8 / 800G)',
     shortName: 'MPO 800G 并行',
     color: '#76b900',
     secondaryColor: '#22d3ee',
@@ -48,9 +48,9 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
   {
     id: 'rj45-copper',
     name: 'RJ45 铜缆网线 (传统电口)',
-    shortName: 'RJ45 铜缆 · 8 铜丝 (1G)',
+    shortName: 'RJ45 铜缆 — 8 铜丝 (1G)',
     category: 'copper',
-    tagline: '8 根双绞铜丝 · 靠电流传数据 · 办公接入最常见',
+    tagline: '8 根双绞铜丝，靠电流传数据，办公接入最常见',
     description:
       '最常见的普通网线接口。透明水晶头前端有 8 片镀金触点，内部接 4 对双绞铜丝，靠电压高低传递 0 和 1。优点是便宜、抗弯折且能顺便 PoE 供电；缺点是高速电信号衰减极快，超过 10G 就很难跑远，更无法胜任 400G / 800G。',
     specs: [
@@ -66,9 +66,9 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
   {
     id: 'lc-bidi',
     name: 'LC 单纤 BiDi (单纤双向)',
-    shortName: 'LC 单纤 BiDi · 1 芯双向',
+    shortName: 'LC 单纤 BiDi — 1 芯双向',
     category: 'fiber',
-    tagline: '仅用 1 根玻璃纤芯 · 一蓝一黄双波长迎面收发',
+    tagline: '仅用 1 根玻璃纤芯，一蓝一黄双波长迎面收发',
     description:
       'BiDi（Bi-Directional）只需 1 根光纤就能同时收发数据。秘密在于使用两种不同颜色（波长）的激光：比如一端用 1310nm（蓝光）发、1550nm（黄光）收，另一端反过来，两束光在细如发丝的同一根纤芯里迎面穿过互不干扰，特别适合光纤布线紧张的园区和监控回传。',
     specs: [
@@ -84,9 +84,9 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
   {
     id: 'lc-duplex',
     name: 'LC 双纤 (传统双工光口)',
-    shortName: 'LC 双纤 · 2 芯 (1发1收)',
+    shortName: 'LC 双纤 — 2 芯 (1发1收)',
     category: 'fiber',
-    tagline: '2 根独立光纤并排 · 左发右收双车道 · 机房最主流',
+    tagline: '2 根独立光纤并排，左发右收双车道，机房最主流',
     description:
       '企业汇聚交换机和普通数据中心最常见的光纤跳线。由黑色卡扣将 2 个 LC 插头扣在一起：左边一根专门负责发（TX），右边一根专门负责收（RX），类似双向双车道公路。配合传统可插拔光模块（SFP / SFP+ / SFP28），稳定且通用性最强。',
     specs: [
@@ -102,9 +102,9 @@ export const FIBER_COMPARE_PARTS: PartMetadata[] = [
   {
     id: 'mpo-8',
     name: 'MPO-8 多芯阵列光纤 (AI 800G 专用)',
-    shortName: 'MPO-8 多芯 · 8 芯 (800G)',
+    shortName: 'MPO-8 多芯 — 8 芯 (800G)',
     category: 'optics',
-    tagline: '单接口并排 8 根纤芯 · 4 发 4 收并行狂飙 800G',
+    tagline: '单接口并排 8 根纤芯，4 发 4 收并行狂飙 800G',
     description:
       '专为超高速 AI 智算网络（如 Quantum-X Q3450-LD 前面板 144 个 800G 口）设计的高密度接口。把 8 根（或 12/16 根）光纤精密压进一个扁平矩形 MT 插芯中，两侧配金属导针防插偏：左 4 根并行发射（4×200G = 800G），右 4 根并行接收，体积却跟一个普通网口差不多大。',
     specs: [

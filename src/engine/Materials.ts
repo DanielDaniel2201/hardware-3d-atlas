@@ -181,7 +181,7 @@ export class MaterialLibrary {
       ctx.fillText('QUANTUM-3', w / 2, h / 2 + 18);
       ctx.font = '500 13px "JetBrains Mono", monospace';
       ctx.fillStyle = 'rgba(180, 210, 240, 0.65)';
-      ctx.fillText('SHARP v4 · 200G SerDes', w / 2, h / 2 + 42);
+      ctx.fillText('SHARP v4 / 200G SerDes', w / 2, h / 2 + 42);
     });
 
     const photonicsTex = createCanvasTexture(512, 256, (ctx, w, h) => {
@@ -276,7 +276,7 @@ export class MaterialLibrary {
       ctx.fillText('NVIDIA QUANTUM-X PHOTONICS', w / 2, h / 2 - 20);
       ctx.fillStyle = 'rgba(118, 185, 0, 0.65)';
       ctx.font = '600 28px "JetBrains Mono", monospace';
-      ctx.fillText('Q3450-LD · 4U CO-PACKAGED OPTICS · LIQUID COOLED', w / 2, h / 2 + 32);
+      ctx.fillText('Q3450-LD | 4U CO-PACKAGED OPTICS | LIQUID COOLED', w / 2, h / 2 + 32);
     });
 
     this.chassisDark = new THREE.MeshStandardMaterial({

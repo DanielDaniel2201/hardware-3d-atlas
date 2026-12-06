@@ -15,7 +15,6 @@ const btnBackDevice = document.getElementById('btn-back-device') as HTMLButtonEl
 const headerDivider = document.getElementById('header-divider') as HTMLDivElement;
 const headerTitle = document.getElementById('header-title') as HTMLHeadingElement;
 const deviceSelect = document.getElementById('device-select') as HTMLSelectElement;
-const headerContextTag = document.getElementById('header-context-tag') as HTMLSpanElement;
 
 // DOM References — Region 2: Bottom Single-Row Capsule Dock & Popovers
 const bottomDock = document.getElementById('bottom-dock') as HTMLElement;
@@ -24,7 +23,6 @@ const dockTour = document.getElementById('dock-tour') as HTMLDivElement;
 
 const btnTourStart = document.getElementById('btn-tour-start') as HTMLButtonElement;
 const tourStartLabel = document.getElementById('tour-start-label') as HTMLSpanElement;
-const tourTotalPill = document.getElementById('tour-total-pill') as HTMLSpanElement;
 const sepAfterTour = document.getElementById('sep-after-tour') as HTMLDivElement;
 
 const explodeSlider = document.getElementById('explode-slider') as HTMLInputElement;
@@ -51,7 +49,6 @@ const tourInlineTitle = document.getElementById('tour-inline-title') as HTMLSpan
 const tourStepCounter = document.getElementById('tour-step-counter') as HTMLSpanElement;
 const btnTourPrev = document.getElementById('btn-tour-prev') as HTMLButtonElement;
 const btnTourNext = document.getElementById('btn-tour-next') as HTMLButtonElement;
-const tourNextLabel = document.getElementById('tour-next-label') as HTMLSpanElement;
 const btnTourClose = document.getElementById('btn-tour-close') as HTMLButtonElement;
 const tourDotsEl = document.getElementById('tour-dots') as HTMLDivElement;
 
@@ -107,7 +104,9 @@ const tour = new TourController({
 
     tourStepCounter.textContent = `${index + 1} / ${total}`;
     btnTourPrev.disabled = index === 0;
-    tourNextLabel.textContent = index + 1 === total ? '完成' : '下一步';
+    const isLast = index + 1 === total;
+    btnTourNext.title = isLast ? '完成导览 (→)' : '下一步 (→)';
+    btnTourNext.setAttribute('aria-label', isLast ? '完成导览' : '下一步');
 
     tourDotsEl.querySelectorAll('.tour-dot').forEach((el, i) => {
       el.classList.toggle('active', i === index);
@@ -180,8 +179,6 @@ function syncHeaderUI(): void {
     headerTitle.textContent = meta?.shortName ?? isolatedId;
     headerTitle.classList.remove('hidden');
     deviceSelect.classList.add('hidden');
-    headerContextTag.textContent = '独立组件';
-    headerContextTag.classList.remove('hidden');
     return;
   }
 
@@ -189,13 +186,10 @@ function syncHeaderUI(): void {
     headerTitle.textContent = activeDevice.name;
     headerTitle.classList.remove('hidden');
     deviceSelect.classList.add('hidden');
-    headerContextTag.textContent = activeDevice.contextTag ?? '组件对比';
-    headerContextTag.classList.remove('hidden');
     return;
   }
 
   // Whole-device mode
-  headerContextTag.classList.add('hidden');
   if (DEVICE_REGISTRY.length > 1) {
     headerTitle.classList.add('hidden');
     deviceSelect.classList.remove('hidden');
@@ -303,7 +297,6 @@ function mountDevice(device: DeviceDefinition): void {
   const tLabel = device.tourLabel ?? '架构导览';
   tourStartLabel.textContent = tLabel;
   tourInlineTitle.textContent = tLabel;
-  tourTotalPill.textContent = `1/${device.tourSteps.length}`;
 
   // Reset explode
   setExplodeUI(0);

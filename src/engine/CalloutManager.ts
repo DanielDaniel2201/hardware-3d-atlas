@@ -104,19 +104,11 @@ export class CalloutManager {
     this.activeAnchor = anchor;
     this.isVisible = true;
 
-    const specsHtml = part.specs
+    const specsRowsHtml = part.specs
       .map(
         (s) =>
-          `<div class="callout-spec"><span class="spec-k">${s.label}</span><span class="spec-v">${s.value}</span></div>`
+          `<tr><th scope="row">${s.label}</th><td>${s.value}</td></tr>`
       )
-      .join('');
-
-    const flowsHtml = part.connectedFlows
-      .map((fid) => {
-        const f = this.flowMap.get(fid);
-        if (!f) return '';
-        return `<span class="flow-tag" style="--tag-color:${f.color}"><i class="dot"></i>${f.shortName}</span>`;
-      })
       .join('');
 
     let actionHtml = '';
@@ -138,7 +130,6 @@ export class CalloutManager {
     this.cardEl.innerHTML = `
       <div class="callout-head">
         <div class="callout-title-wrap">
-          <span class="callout-cat">${part.category.toUpperCase()}</span>
           <h4>${part.name}</h4>
           <p class="callout-tagline">${part.tagline}</p>
         </div>
@@ -149,8 +140,7 @@ export class CalloutManager {
         }
       </div>
       <p class="callout-desc">${part.description}</p>
-      <div class="callout-specs">${specsHtml}</div>
-      ${flowsHtml ? `<div class="callout-flows">${flowsHtml}</div>` : ''}
+      ${specsRowsHtml ? `<table class="callout-specs-table"><tbody>${specsRowsHtml}</tbody></table>` : ''}
       ${actionHtml}
     `;
 
@@ -185,29 +175,23 @@ export class CalloutManager {
 
   showTourStep(
     step: TourStep,
-    index: number,
-    total: number,
+    _index: number,
+    _total: number,
     anchor: THREE.Object3D | null,
-    tourLabel = '架构导览'
+    _tourLabel = '架构导览'
   ): void {
     this.activeAnchor = anchor;
     this.isVisible = true;
-
-    const metricsHtml = step.metrics
-      .map((m) => `<span class="tour-metric-chip">${m}</span>`)
-      .join('');
 
     this.cardEl.style.setProperty('--accent', '#76b900');
     this.cardEl.innerHTML = `
       <div class="callout-head">
         <div class="callout-title-wrap">
-          <span class="tour-card-badge">${tourLabel} · ${index + 1} / ${total}</span>
           <h4>${step.title}</h4>
         </div>
         <button class="callout-close-btn" title="退出导览 (Esc)" aria-label="退出导览">×</button>
       </div>
       <p class="callout-desc">${step.body}</p>
-      ${metricsHtml ? `<div class="tour-metrics">${metricsHtml}</div>` : ''}
     `;
 
     const closeBtn = this.cardEl.querySelector('.callout-close-btn');

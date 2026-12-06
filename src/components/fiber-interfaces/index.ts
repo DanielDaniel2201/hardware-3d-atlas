@@ -228,7 +228,7 @@ export const FIBER_INTERFACES_COMPONENT: DeviceDefinition = {
   id: 'fiber-interfaces-compare',
   kind: 'component',
   name: '常见网线与光纤接口对比',
-  subtitle: 'RJ45 铜缆 · LC 单纤 BiDi · LC 双纤 · MPO-8 多芯并行',
+  subtitle: 'RJ45 铜缆 / LC 单纤 BiDi / LC 双纤 / MPO-8 多芯并行',
   specPills: ['1G 铜缆', '1 芯 BiDi', '2 芯 LC 双工', '8 芯 MPO 800G'],
   parts: FIBER_COMPARE_PARTS,
   flows: FIBER_COMPARE_FLOWS,
@@ -335,7 +335,7 @@ export const FIBER_INTERFACES_COMPONENT: DeviceDefinition = {
       {
         x: SLOT_X.rj45,
         title: 'RJ45 铜缆网线',
-        sub: '8 根双绞铜丝 · 电信号',
+        sub: '8 根双绞铜丝 / 电信号',
         badge: '1G / 10G',
         accent: '#60a5fa',
         partId: 'rj45-copper',
@@ -343,7 +343,7 @@ export const FIBER_INTERFACES_COMPONENT: DeviceDefinition = {
       {
         x: SLOT_X.bidi,
         title: 'LC 单纤 BiDi',
-        sub: '1 芯双波长 · 迎面收发',
+        sub: '1 芯双波长 / 迎面收发',
         badge: '1 CORE',
         accent: '#f59e0b',
         partId: 'lc-bidi',
@@ -351,7 +351,7 @@ export const FIBER_INTERFACES_COMPONENT: DeviceDefinition = {
       {
         x: SLOT_X.duplex,
         title: 'LC 双纤双工',
-        sub: '2 芯独立 · 左发右收',
+        sub: '2 芯独立 / 左发右收',
         badge: '2 CORES',
         accent: '#34d399',
         partId: 'lc-duplex',
@@ -359,7 +359,7 @@ export const FIBER_INTERFACES_COMPONENT: DeviceDefinition = {
       {
         x: SLOT_X.mpo,
         title: 'MPO-8 多芯阵列',
-        sub: '8 芯并行 · 4 发 4 收',
+        sub: '8 芯并行 / 4 发 4 收',
         badge: '800G XDR',
         accent: '#76b900',
         partId: 'mpo-8',

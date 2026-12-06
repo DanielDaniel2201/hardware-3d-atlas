@@ -241,8 +241,8 @@ export class AtlasEngine {
     this.pickableMeshes = [];
     result.root.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        obj.castShadow = !obj.userData.noShadow;
+        obj.receiveShadow = !obj.userData.noShadow;
         this.originalMatMap.set(obj, obj.material);
         if (obj.userData.partId) {
           this.pickableMeshes.push(obj);
@@ -472,13 +472,13 @@ export class AtlasEngine {
   private setHoverPart(partId: string | null): void {
     if (this.hoveredPartId === partId) return;
     this.hoveredPartId = partId;
-    this.canvas.style.cursor = partId ? 'pointer' : 'grab';
 
     if (this.isTourMode) {
-      // Do not hijack the right-side tour card on hover; clicking will exit tour & inspect
-      this.callbacks.onHoverPart?.(partId);
+      this.canvas.style.cursor = 'grab';
       return;
     }
+
+    this.canvas.style.cursor = partId ? 'pointer' : 'grab';
 
     this.tracer.setHoverPart(partId);
     this.updateCalloutDisplay();
@@ -558,6 +558,7 @@ export class AtlasEngine {
 
     this.buildResult.root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
+      if (obj.userData.preserveMaterial) return;
       const orig = this.originalMatMap.get(obj);
       if (!orig) return;
 
@@ -641,9 +642,7 @@ export class AtlasEngine {
       const hitPart = this.pickPartAtEvent(e);
 
       if (this.isTourMode) {
-        if (hitPart) {
-          this.callbacks.onPartClickDuringTour?.(hitPart);
-        }
+        // Stay in the active guided tour step; only explicit Close / Esc / Finish exits tour
         return;
       }
 

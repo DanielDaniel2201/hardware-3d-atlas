@@ -40,7 +40,6 @@
 
         <h1 id="header-title" class="header-title">NVIDIA Quantum-X Photonics Q3450-LD</h1>
         <select id="device-select" class="device-select hidden" aria-label="选择整机设备"></select>
-        <span id="header-context-tag" class="context-tag hidden">组件视图</span>
       </header>
 
       <!-- Region 2: Bottom Centered Single-Row Capsule Dock + On-Demand Upward Popovers -->
@@ -81,7 +80,6 @@
                 <polygon points="6,4 20,12 6,20" />
               </svg>
               <span id="tour-start-label">架构导览</span>
-              <span id="tour-total-pill" class="tour-count-pill">1/6</span>
             </button>
 
             <div id="sep-after-tour" class="dock-sep"></div>
@@ -171,7 +169,6 @@
           <!-- Mode B: Active Guided Tour Stepper -->
           <div id="dock-tour" class="dock-row hidden">
             <span class="tour-inline-label">
-              <span class="tour-live-dot"></span>
               <span id="tour-inline-title">架构导览</span>
               <span id="tour-step-counter" class="tour-step-counter">1 / 6</span>
             </span>
@@ -186,9 +183,8 @@
 
             <div id="tour-dots" class="tour-dots"></div>
 
-            <button id="btn-tour-next" class="tour-next-btn" title="下一步 (→)">
-              <span id="tour-next-label">下一步</span>
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4">
+            <button id="btn-tour-next" class="dock-icon-btn" title="下一步 (→)" aria-label="下一步">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M9 18l6-6-6-6" />
               </svg>
             </button>

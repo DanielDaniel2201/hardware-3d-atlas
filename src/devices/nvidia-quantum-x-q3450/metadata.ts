@@ -81,7 +81,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     name: 'TSMC COUPE 硅光引擎 (CPO)',
     shortName: 'TSMC COUPE 硅光引擎',
     category: 'optics',
-    tagline: '6nm EIC + 65nm PIC 3D 堆叠 · 200G 微环调制器 (MRM)',
+    tagline: '6nm EIC + 65nm PIC 3D 堆叠，200G 微环调制器 (MRM)',
     description:
       '环绕在每颗 Quantum-3 ASIC 四周的硅光共封装子组件。采用台积电 COUPE 3D 集成工艺（SoIC 键合 6nm 电芯片与 65nm 光芯片）及超微型 200G 微环调制器（MRM），将电信号走线缩短至数毫米，链路插损从传统 22 dB 暴降至 4 dB。',
     specs: [
@@ -99,7 +99,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     name: '外置激光源模块 (18× ELS)',
     shortName: '外置激光源 (18× ELS)',
     category: 'laser',
-    tagline: '前面板可热插拔连续波激光器 · 解耦热敏光源',
+    tagline: '前面板可热插拔连续波激光器，解耦热敏光源',
     description:
       '传统光模块最易老化的激光二极管被移出高温芯片封装，独立做成 18 颗前面板可热插拔的外置激光源（ELS）模块。每颗 ELS 为 8 个 800G 端口提供稳定连续波（CW）激光，使整个万卡集群的网络可靠性提升 10×–15×，运维像插拔普通模块一样简单。',
     specs: [
@@ -117,7 +117,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     name: '前面板 144× 800G MPO 光口矩阵',
     shortName: '144× 800G MPO 光口',
     category: 'optics',
-    tagline: '无源高密度光纤直连面板 · 告别传统 OSFP 光模块',
+    tagline: '无源高密度光纤直连面板，告别传统 OSFP 光模块',
     description:
       '前面板不再塞满滚烫耗电的 OSFP 光模块笼子，而是 144 个直接耦合到内部硅光引擎的无源高密度 MPO 光纤阵列接口。每口 800 Gb/s XDR InfiniBand，单台 4U 机箱即可支撑海量 GPU 节点的无阻塞东西向互联。',
     specs: [
@@ -157,7 +157,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     name: '双回路微通道液冷冷板 (C2P)',
     shortName: '微通道液冷冷板',
     category: 'cooling',
-    tagline: '镀镍纯铜直触冷板 · 稳住硅光微环工作温度',
+    tagline: '镀镍纯铜直触冷板，稳住硅光微环工作温度',
     description:
       'CPO 硅光微环调制器（MRM）对温度漂移极为敏感。Q3450-LD 采用双并行独立微通道液冷回路（每回路 4.3 LPM @ 10 PSI，总液量 410 mL），镀镍紫铜冷板全覆盖 4 颗 Quantum-3 ASIC、周围硅光引擎与大功率 VRM，实现无风扇级静音高效散热。',
     specs: [
@@ -193,7 +193,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     name: '48V 直流母排与供电分配板 (PDB)',
     shortName: '48V 直流母排 & VRM',
     category: 'power',
-    tagline: '2× 40–60V DC 盲插母排 · 整机功耗仅 ~3.95 kW',
+    tagline: '2× 40–60V DC 盲插母排，整机功耗仅 ~3.95 kW',
     description:
       '舍弃传统笨重的 AC 电源模块，直接通过后部 2 组高载流紫铜盲插母排从机柜取电（40–60V DC），经由高效率多相 VRM 稳压向 4 颗 Quantum-3 芯片供电。得益于 CPO 省去可插拔光模块 DSP，整机功耗从传统 7 kW 级大幅压低至 ~3.95 kW。',
     specs: [
@@ -229,7 +229,7 @@ export const Q3450_PARTS: PartMetadata[] = [
     name: '4U 液冷全金属机箱结构',
     shortName: '4U 机箱框架与顶盖',
     category: 'chassis',
-    tagline: '438 × 840 × 175 mm · 57.2 kg 工业级刚性框架',
+    tagline: '438 × 840 × 175 mm / 57.2 kg 工业级刚性框架',
     description:
       '标准 19 英寸 4U 深度强化机箱（宽 438 mm × 深 840 mm × 高 175 mm），前后采用拉丝航空铝与 NVIDIA 标志性阳极绿饰条，支持高承重机柜滑轨与前后盲插精准导向定位。',
     specs: [
@@ -265,7 +265,7 @@ export const Q3450_TOUR_STEPS: TourStep[] = [
     id: 'overview',
     title: 'NVIDIA Quantum-X Photonics Q3450-LD 全景',
     body: '这是全球首代大规模商用 CPO（光电共封装）InfiniBand 交换机。4U 液冷机箱内塞进了 115.2 Tb/s 无阻塞交换能力（144×800G），前面板彻底取消传统可插拔 OSFP 光模块，改为纯光口阵列 + 外置激光源架构。',
-    metrics: ['115.2 Tb/s 总容量', '144 × 800G XDR', '4U · 438×840×175 mm', '~3.95 kW 整机功耗'],
+    metrics: ['115.2 Tb/s 总容量', '144 × 800G XDR', '4U / 438×840×175 mm', '~3.95 kW 整机功耗'],
     cameraPosition: [8.4, 5.8, 9.4],
     cameraTarget: [0, 0.3, 0],
     explode: 0.15,
@@ -275,7 +275,7 @@ export const Q3450_TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'els',
-    title: '外置激光源 (18× ELS) · 可热插拔的“供光心脏”',
+    title: '外置激光源 (18× ELS)：可热插拔的“供光心脏”',
     body: '传统光模块故障 80% 以上源于高温下的激光器老化。Q3450-LD 把激光器搬离高温芯片区，在前面板做成 18 颗可热插拔 ELS 模块——每颗发射纯净 1310nm 连续激光，经琥珀色保偏光纤同时喂给 8 个 800G 端口。',
     metrics: ['18 × 热插拔 ELS', '1 ELS → 8 × 800G 端口', '10×–15× 集群可靠性'],
     cameraPosition: [4.8, 3.0, 11.4],
@@ -311,7 +311,7 @@ export const Q3450_TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'cooling',
-    title: '双回路直接液冷 · 给硅光微环上“恒温保险”',
+    title: '双回路直接液冷：给硅光微环上“恒温保险”',
     body: '微环调制器（MRM）对温度极其敏感。冷液从后部 4 枚 UDQ4 盲插快接分两路进入（4.3 LPM/路，总液容 410 mL），流经镀镍紫铜微通道冷板带走 4 颗芯片与硅光引擎热量后由红管回流，将温漂死死锁在工作窗内。',
     metrics: ['4 × UDQ4 盲插快接', '双回路 4.3 LPM', '410 mL 内液容', 'C2P 微通道直冷'],
     cameraPosition: [-7.6, 5.6, -8.6],
